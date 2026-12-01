@@ -11,11 +11,19 @@
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
 <!-- cards del boostrap -->
-<body>
-    <a href="../index.html" style="display: flex; align-items: center; text-decoration: none; color: white; gap: 10px;">
-        <img src="https://uxwing.com/wp-content/themes/uxwing/download/web-app-development/home-page-white-icon.png" alt="Volver al inicio" style="width: 40px; border: none;">
-        <span style="font-weight: bold; font-size: 18px;">Inicio</span>
-    </a>
+
+    <body x-data="{ sesion: !!localStorage.getItem('token'), cerrarSesion(){ localStorage.removeItem('token'); this.sesion = false;}}">
+      <nav class="d-flex flex-wrap align-items-center gap-3 p-3 border-bottom border-secondary">
+
+        <a href="../index.html" class="text-white text-decoration-none fw-bold">CritiFilms</a>
+        <a href="../index.html" class="text-white text-decoration-none">Inicio</a>
+        <a href="catalogo.html" class="text-white text-decoration-none">Catálogo</a>
+        <a x-show="!sesion" href="login.html" class="text-white text-decoration-none">Iniciar sesión</a>
+        <a x-show="!sesion" href="registro.html" class="text-white text-decoration-none">Registrarse</a>
+        <a x-show="sesion" href="#" @click.prevent="cerrarSesion()" class="text-white text-decoration-none">Cerrar sesión</a>
+
+
+      </nav>  
     <div class="container mt-4 mb-5" x-data="catalogoApp()">
 
         
