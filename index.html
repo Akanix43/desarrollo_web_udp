@@ -46,13 +46,6 @@
                         CritiFilms
                     </span>
                 </a>
-                
-                
-                
-                
-                                
-
-
 
 
                 
@@ -72,13 +65,9 @@
                     </a>
 
                     <ul class="dropdown-menu text-small">
-
-                        <li>
-                            <li x-show="!sesion"><a class="dropdown-item" href="principalHTML/login.html">Iniciar sesión</a></li>
-                            <li x-show="!sesion"><a class="dropdown-item" href="principalHTML/registro.html">Registrarse</a></li>
-                            <li x-show="sesion"><a class="dropdown-item" href="#" @click.prevent="cerrarSesion()">Cerrar sesión</a></li>
-                            </a>
-                        </li>
+                        <li x-show="!sesion"><a class="dropdown-item" href="principalHTML/login.html">Iniciar sesión</a></li>
+                        <li x-show="!sesion"><a class="dropdown-item" href="principalHTML/registro.html">Registrarse</a></li>
+                        <li x-show="sesion"><a class="dropdown-item" href="#" @click.prevent="cerrarSesion()">Cerrar sesión</a></li>
                     </ul>
                 </div>
             </div>
