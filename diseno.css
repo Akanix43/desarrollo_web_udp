@@ -378,3 +378,32 @@ margin: 0 auto;
 .link-retorno {
     color: white;
 }
+.puntaje {
+  position: relative;
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.puntaje input {
+  position: absolute;
+  opacity: 0;
+}
+
+.puntaje label {
+  font-size: 2rem;
+  color: #888;
+  cursor: pointer;
+}
+
+.puntaje input:checked ~ label,
+.puntaje label:hover,
+.puntaje label:hover ~ label {
+  color: gold;
+}
+
+.puntaje input:focus-visible + label {
+  outline: 2px solid white;
+}
