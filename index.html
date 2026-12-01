@@ -13,6 +13,7 @@
 
     <!-- Nuestro CSS -->
     <link rel="stylesheet" href="diseno.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 
     
 
@@ -30,7 +31,7 @@
 
 
 </head>
-<body>
+<body x-data="{ sesion: !!localStorage.getItem('token'), cerrarSesion() { localStorage.removeItem('token'); this.sesion = false; } }">
     <header class="p-3 mb-3 border-bottom">
         <div class="container-fluid">
 
@@ -73,8 +74,9 @@
                     <ul class="dropdown-menu text-small">
 
                         <li>
-                            <a class="dropdown-item" href="principalHTML/login.html">
-                                Iniciar sesión
+                            <li x-show="!sesion"><a class="dropdown-item" href="principalHTML/login.html">Iniciar sesión</a></li>
+                            <li x-show="!sesion"><a class="dropdown-item" href="principalHTML/registro.html">Registrarse</a></li>
+                            <li x-show="sesion"><a class="dropdown-item" href="#" @click.prevent="cerrarSesion()">Cerrar sesión</a></li>
                             </a>
                         </li>
                     </ul>
@@ -109,8 +111,11 @@
             </div>
             
             <ul class="panel-opciones">
-                <li><a href = "principalHTML/login.html"> Inicio de sesión </a></li>
-                <li><a href = "principalHTML/catalogo.html"> Catálogo </a></li>
+                <li><a href="index.html">Inicio</a></li>
+                <li><a href="principalHTML/catalogo.html">Catálogo</a></li>
+                <li x-show="!sesion"><a href="principalHTML/login.html">Iniciar sesión</a></li>
+                <li x-show="!sesion"><a href="principalHTML/registro.html">Registrarse</a></li>
+                <li x-show="sesion"><a href="#" @click.prevent="cerrarSesion()">Cerrar sesión</a></li>
             </ul>
         </div>
     </div>            
