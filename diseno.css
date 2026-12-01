@@ -57,6 +57,14 @@
   z-index:40;
   color:white;
 }
+.panel-opciones a {
+  color: white;
+  text-decoration: none;
+}
+
+.panel-opciones a:hover {
+  text-decoration: underline;
+}
 @media (min-width:768px){
 #panel-lateral{
   width: 300px;
