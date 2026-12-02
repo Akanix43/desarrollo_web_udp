@@ -13,11 +13,12 @@ if (!process.env.JWT_SECRET) {
 
 const app = express();
 app.use(express.json({ limit: "20kb" }));
+app.use(express.static(path.join(__dirname, "..")));
 
 app.use((req, res, next) => {
   res.header("Access-Control-Allow-Origin", "*");
   res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, Authorization");
-  res.header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
+  res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
   if (req.method === "OPTIONS") {
     return res.sendStatus(204);
   }
@@ -160,6 +161,7 @@ app.get("/api/perfil", verificarJWT, async (req, res) => {
   }
 });
 
+
 app.get("/api/resenas", verificarJWT, async (req, res) => {
   try {
     const lista = await resenas
@@ -172,6 +174,35 @@ app.get("/api/resenas", verificarJWT, async (req, res) => {
     res.status(500).json({ mensaje: "No se pudieron cargar tus reseñas." });
   }
 });
+app.get("/api/resenas/:pelicula", verificarJWT, async (req, res) => {
+  try {
+    const pelicula = String(req.params.pelicula || "").trim();
+    if (!pelicula) {
+      return res.status(400).json({ mensaje: "Indica la película." });
+    }
+
+    // Versión estricta (cada usuario ve solo lo suyo): { pelicula, usuarioId: req.usuario.id }
+    const lista = await resenas
+      .find({ pelicula })
+      .sort({ creadoEn: -1 })
+      .toArray();
+
+    res.json(
+      lista.map((r) => ({
+        _id: r._id,
+        usuario: r.usuario,
+        puntaje: r.puntaje,
+        comentario: r.comentario,
+        creadoEn: r.creadoEn,
+        propia: r.usuarioId === req.usuario.id
+      }))
+    );
+  } catch (error) {
+    console.error("GET /api/resenas/:pelicula:", error.message);
+    res.status(500).json({ mensaje: "No se pudieron cargar las reseñas." });
+  }
+});
+
 
 app.post("/api/resenas", verificarJWT, async (req, res) => {
   try {
@@ -202,6 +233,37 @@ app.post("/api/resenas", verificarJWT, async (req, res) => {
   } catch (error) {
     console.error("POST /api/resenas:", error.message);
     res.status(500).json({ mensaje: "No se pudo guardar la reseña." });
+  }
+});
+app.put("/api/resenas/:id", verificarJWT, async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!ObjectId.isValid(id)) {
+      return res.status(400).json({ mensaje: "Identificador inválido." });
+    }
+
+    const comentario = String(req.body?.comentario || "").trim();
+    const puntaje = Number(req.body?.puntaje);
+
+    if (!comentario || !Number.isInteger(puntaje) || puntaje < 1 || puntaje > 5) {
+      return res.status(400).json({
+        mensaje: "Indica un comentario y un puntaje entero entre 1 y 5."
+      });
+    }
+
+    const resultado = await resenas.updateOne(
+      { _id: new ObjectId(id), usuarioId: req.usuario.id },
+      { $set: { comentario, puntaje, editadoEn: new Date() } }
+    );
+
+    if (resultado.matchedCount === 0) {
+      return res.status(404).json({ mensaje: "Reseña no encontrada o no autorizada." });
+    }
+
+    res.json({ mensaje: "Reseña actualizada." });
+  } catch (error) {
+    console.error("PUT /api/resenas:", error.message);
+    res.status(500).json({ mensaje: "No se pudo actualizar la reseña." });
   }
 });
 
@@ -386,8 +448,8 @@ async function iniciar() {
   await resenas.createIndex({ usuarioId: 1, creadoEn: -1 });
   await listas.createIndex({ usuarioId: 1, creadoEn: -1 });
 
-  app.listen(PORT, "127.0.0.1", () => {
-    console.log(`API JWT escuchando en 127.0.0.1:${PORT}`);
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Servidor y API JWT escuchando en http://0.0.0.0:${PORT}`);
   });
 }
 

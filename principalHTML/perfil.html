@@ -82,7 +82,7 @@
                             minlength="3"
                             maxlength="30"
                             required
-                            placeholder="Ej: CinefiloUDP"
+                            placeholder="Ej: PablitaA01"
                         >
                     </div>
                     <div class="mb-3">
@@ -265,9 +265,7 @@
 
     <script>
         function perfilApp() {
-            const API_URL = (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
-                ? "http://127.0.0.1:3000/api"
-                : "/api";
+            const API_URL = "/api";
 
             return {
                 sesion: !!localStorage.getItem("token"),
@@ -336,8 +334,9 @@
                             headers: { "Content-Type": "application/json" },
                             body: JSON.stringify(this.formLogin)
                         });
-                        const data = await res.json();
-                        if (!res.ok) throw new Error(data.mensaje || "No se pudo iniciar sesión.");
+                        const texto = await res.text();
+                        const data = texto ? JSON.parse(texto) : {};
+                        if (!res.ok) throw new Error(data.mensaje || `Error del servidor (${res.status}). Verifica que la API esté encendida.`);
 
                         localStorage.setItem("token", data.token);
                         localStorage.setItem("usuario", data.usuario);
@@ -359,8 +358,9 @@
                             headers: { "Content-Type": "application/json" },
                             body: JSON.stringify(this.formRegistro)
                         });
-                        const data = await res.json();
-                        if (!res.ok) throw new Error(data.mensaje || "No se pudo crear la cuenta.");
+                        const texto = await res.text();
+                        const data = texto ? JSON.parse(texto) : {};
+                        if (!res.ok) throw new Error(data.mensaje || `Error del servidor (${res.status}). Verifica que la API esté encendida.`);
 
                         localStorage.setItem("token", data.token);
                         localStorage.setItem("usuario", data.usuario);
