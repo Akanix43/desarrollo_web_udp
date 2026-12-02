@@ -1,4 +1,6 @@
 require("dotenv").config();
+const fs = require("fs");
+const path = require("path");
 const express = require("express");
 const { MongoClient, ObjectId } = require("mongodb");
 const bcrypt = require("bcrypt");
@@ -30,6 +32,18 @@ const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "2h";
 const cliente = new MongoClient(URI);
 let usuarios;
 let resenas;
+let listas;
+
+function obtenerCatalogoValido() {
+  try {
+    const rutaJson = path.join(__dirname, "..", "datos", "peliculas.json");
+    const contenido = fs.readFileSync(rutaJson, "utf8");
+    return JSON.parse(contenido);
+  } catch (error) {
+    console.error("Error al leer datos/peliculas.json:", error.message);
+    return [];
+  }
+}
 
 function verificarJWT(req, res, next) {
   const cabecera = req.headers.authorization || "";
@@ -67,7 +81,7 @@ app.post("/api/registro", async (req, res) => {
     }
 
     const claveHash = await bcrypt.hash(clave, 12);
-    await usuarios.insertOne({
+    const resultado = await usuarios.insertOne({
       usuario,
       usuarioNormalizado,
       claveHash,
@@ -75,7 +89,17 @@ app.post("/api/registro", async (req, res) => {
       creadoEn: new Date()
     });
 
-    res.status(201).json({ mensaje: "Cuenta creada correctamente. Ya puedes iniciar sesión." });
+    const token = jwt.sign(
+      { sub: resultado.insertedId.toString(), usuario },
+      process.env.JWT_SECRET,
+      { expiresIn: JWT_EXPIRES_IN }
+    );
+
+    res.status(201).json({
+      mensaje: "Cuenta creada correctamente.",
+      usuario,
+      token
+    });
   } catch (error) {
     if (error.code === 11000) {
       return res.status(409).json({ mensaje: "Ese usuario ya está registrado." });
@@ -204,14 +228,163 @@ app.delete("/api/resenas/:id", verificarJWT, async (req, res) => {
   }
 });
 
+// --- RUTAS DE LISTAS PRIVADAS (PROTEGIDAS CON JWT) ---
+
+app.get("/api/listas", verificarJWT, async (req, res) => {
+  try {
+    const misListas = await listas
+      .find({ usuarioId: req.usuario.id })
+      .sort({ creadoEn: -1 })
+      .toArray();
+    res.json(misListas);
+  } catch (error) {
+    console.error("GET /api/listas:", error.message);
+    res.status(500).json({ mensaje: "No se pudieron cargar tus listas privadas." });
+  }
+});
+
+app.post("/api/listas", verificarJWT, async (req, res) => {
+  try {
+    const nombre = String(req.body?.nombre || "").trim();
+    if (!nombre || nombre.length > 50) {
+      return res.status(400).json({
+        mensaje: "Ingresa un nombre válido para la lista (máximo 50 caracteres)."
+      });
+    }
+
+    const nuevaLista = {
+      usuarioId: req.usuario.id,
+      usuario: req.usuario.usuario,
+      nombre,
+      peliculas: [],
+      creadoEn: new Date()
+    };
+
+    const resultado = await listas.insertOne(nuevaLista);
+    res.status(201).json({
+      mensaje: "Lista privada creada.",
+      lista: { _id: resultado.insertedId, ...nuevaLista }
+    });
+  } catch (error) {
+    console.error("POST /api/listas:", error.message);
+    res.status(500).json({ mensaje: "No se pudo crear la lista." });
+  }
+});
+
+app.post("/api/listas/:id/peliculas", verificarJWT, async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!ObjectId.isValid(id)) {
+      return res.status(400).json({ mensaje: "Identificador de lista inválido." });
+    }
+
+    const titulo = String(req.body?.titulo || "").trim();
+    const catalogo = obtenerCatalogoValido();
+    const peliculaEncontrada = catalogo.find((p) => p.titulo === titulo);
+
+    if (!peliculaEncontrada) {
+      return res.status(400).json({ mensaje: "La película seleccionada no existe en el catálogo." });
+    }
+
+    const listaActual = await listas.findOne({
+      _id: new ObjectId(id),
+      usuarioId: req.usuario.id
+    });
+
+    if (!listaActual) {
+      return res.status(404).json({ mensaje: "Lista no encontrada o no autorizada." });
+    }
+
+    const yaExiste = listaActual.peliculas.some((p) => p.id === peliculaEncontrada.id);
+    if (yaExiste) {
+      return res.status(409).json({ mensaje: "Esa película ya está en esta lista." });
+    }
+
+    const itemPelicula = {
+      id: peliculaEncontrada.id,
+      titulo: peliculaEncontrada.titulo,
+      poster: peliculaEncontrada.poster,
+      pagina: peliculaEncontrada.pagina
+    };
+
+    await listas.updateOne(
+      { _id: new ObjectId(id), usuarioId: req.usuario.id },
+      { $push: { peliculas: itemPelicula } }
+    );
+
+    const listaActualizada = await listas.findOne({ _id: new ObjectId(id) });
+    res.json({
+      mensaje: "Película añadida a la lista.",
+      lista: listaActualizada
+    });
+  } catch (error) {
+    console.error("POST /api/listas/:id/peliculas:", error.message);
+    res.status(500).json({ mensaje: "No se pudo añadir la película." });
+  }
+});
+
+app.delete("/api/listas/:id/peliculas/:peliculaId", verificarJWT, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const peliculaId = Number(req.params.peliculaId);
+
+    if (!ObjectId.isValid(id) || Number.isNaN(peliculaId)) {
+      return res.status(400).json({ mensaje: "Parámetros inválidos." });
+    }
+
+    const resultado = await listas.updateOne(
+      { _id: new ObjectId(id), usuarioId: req.usuario.id },
+      { $pull: { peliculas: { id: peliculaId } } }
+    );
+
+    if (resultado.matchedCount === 0) {
+      return res.status(404).json({ mensaje: "Lista no encontrada o no autorizada." });
+    }
+
+    const listaActualizada = await listas.findOne({ _id: new ObjectId(id) });
+    res.json({
+      mensaje: "Película quitada de la lista.",
+      lista: listaActualizada
+    });
+  } catch (error) {
+    console.error("DELETE /api/listas/:id/peliculas/:peliculaId:", error.message);
+    res.status(500).json({ mensaje: "No se pudo quitar la película." });
+  }
+});
+
+app.delete("/api/listas/:id", verificarJWT, async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!ObjectId.isValid(id)) {
+      return res.status(400).json({ mensaje: "Identificador inválido." });
+    }
+
+    const resultado = await listas.deleteOne({
+      _id: new ObjectId(id),
+      usuarioId: req.usuario.id
+    });
+
+    if (resultado.deletedCount === 0) {
+      return res.status(404).json({ mensaje: "Lista no encontrada o no autorizada." });
+    }
+
+    res.json({ mensaje: "Lista eliminada." });
+  } catch (error) {
+    console.error("DELETE /api/listas:", error.message);
+    res.status(500).json({ mensaje: "No se pudo eliminar la lista." });
+  }
+});
+
 async function iniciar() {
   await cliente.connect();
   const db = cliente.db(DB_NAME);
   usuarios = db.collection("usuarios");
   resenas = db.collection("resenas");
+  listas = db.collection("listas");
 
   await usuarios.createIndex({ usuarioNormalizado: 1 }, { unique: true });
   await resenas.createIndex({ usuarioId: 1, creadoEn: -1 });
+  await listas.createIndex({ usuarioId: 1, creadoEn: -1 });
 
   app.listen(PORT, "127.0.0.1", () => {
     console.log(`API JWT escuchando en 127.0.0.1:${PORT}`);
