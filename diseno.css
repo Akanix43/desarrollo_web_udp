@@ -380,7 +380,7 @@ margin: 0 auto;
 }
 .puntaje {
   position: relative;
-  display: inline-flex;
+  display: flex;
   flex-direction: row-reverse;
   justify-content: flex-end;
   gap: 4px;
@@ -390,17 +390,12 @@ margin: 0 auto;
 .puntaje input {
   position: absolute;
   opacity: 0;
-  width: 0;
-  height: 0;
-  pointer-events: none;
 }
 
 .puntaje label {
-  display: inline-block;
   font-size: 2rem;
   color: #888;
   cursor: pointer;
-  user-select: none;
 }
 
 .puntaje input:checked ~ label,

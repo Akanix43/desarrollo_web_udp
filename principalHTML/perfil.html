@@ -164,18 +164,70 @@
                                 </div>
 
                                 <div class="card-body d-flex flex-column">
-                                    <!-- Agregar película existente del catálogo -->
-                                    <form @submit.prevent="agregarPelicula(lista._id)" class="d-flex gap-2 mb-3">
-                                        <select class="form-select form-select-sm" x-model="seleccionPorLista[lista._id]" required>
-                                            <option value="">Selecciona una película...</option>
-                                            <template x-for="p in catalogoPeliculas" :key="p.id">
-                                                <option :value="p.titulo" x-text="`${p.titulo} (${p.anio})`"></option>
-                                            </template>
-                                        </select>
-                                        <button type="submit" class="btn btn-sm btn-success flex-shrink-0 fw-bold">
-                                            Añadir
-                                        </button>
-                                    </form>
+                                    <!-- Buscador para añadir película del catálogo -->
+                                    <div class="mb-3">
+                                        <form @submit.prevent="agregarPrimeraCoincidencia(lista)">
+                                            <div class="input-group input-group-sm">
+                                                <input
+                                                    type="text"
+                                                    class="form-control"
+                                                    x-model="busquedaPorLista[lista._id]"
+                                                    placeholder="Buscar película por nombre..."
+                                                    autocomplete="off"
+                                                >
+                                                <button
+                                                    type="button"
+                                                    class="btn btn-outline-secondary"
+                                                    x-show="busquedaPorLista[lista._id]"
+                                                    @click="busquedaPorLista[lista._id] = ''"
+                                                    title="Limpiar búsqueda"
+                                                >
+                                                    ✕
+                                                </button>
+                                            </div>
+                                        </form>
+
+                                        <!-- Resultados filtrados en tiempo real -->
+                                        <template x-if="(busquedaPorLista[lista._id] || '').trim().length > 0">
+                                            <div class="list-group mt-1 shadow-sm" style="max-height: 210px; overflow-y: auto;">
+                                                <template x-for="p in peliculasFiltradas(lista)" :key="p.id">
+                                                    <div class="list-group-item d-flex justify-content-between align-items-center py-1 px-2 gap-2">
+                                                        <div class="d-flex align-items-center gap-2 overflow-hidden">
+                                                            <img
+                                                                :src="p.poster"
+                                                                :alt="p.titulo"
+                                                                style="width: 26px; height: 38px; object-fit: cover; border-radius: 3px; flex-shrink: 0;"
+                                                            >
+                                                            <div class="text-truncate">
+                                                                <span class="small fw-semibold" x-text="p.titulo"></span>
+                                                                <span class="text-muted small" x-text="` (${p.anio})`"></span>
+                                                            </div>
+                                                        </div>
+
+                                                        <template x-if="!estaEnLista(lista, p.id)">
+                                                            <button
+                                                                type="button"
+                                                                @click="agregarPelicula(lista._id, p.titulo)"
+                                                                class="btn btn-sm btn-success py-0 px-2 flex-shrink-0 fw-bold"
+                                                            >
+                                                                + Añadir
+                                                            </button>
+                                                        </template>
+
+                                                        <template x-if="estaEnLista(lista, p.id)">
+                                                            <span class="badge bg-secondary flex-shrink-0">Agregada</span>
+                                                        </template>
+                                                    </div>
+                                                </template>
+
+                                                <template x-if="peliculasFiltradas(lista).length === 0">
+                                                    <div class="list-group-item text-muted small py-2">
+                                                        No se encontraron películas con ese nombre.
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </template>
+                                    </div>
 
                                     <template x-if="!lista.peliculas || lista.peliculas.length === 0">
                                         <p class="text-muted small my-2">Esta lista aún no tiene películas.</p>
@@ -226,7 +278,7 @@
                 catalogoPeliculas: [],
                 listas: [],
                 nuevaLista: "",
-                seleccionPorLista: {},
+                busquedaPorLista: {},
                 mensajeError: "",
                 mensajeExito: "",
 
@@ -251,6 +303,27 @@
                         }
                     } catch (e) {
                         console.error("Error cargando datos/peliculas.json:", e);
+                    }
+                },
+
+                peliculasFiltradas(lista) {
+                    const termino = (this.busquedaPorLista[lista._id] || "").trim().toLowerCase();
+                    if (!termino) return [];
+                    return this.catalogoPeliculas.filter((p) =>
+                        p.titulo.toLowerCase().includes(termino)
+                    );
+                },
+
+                estaEnLista(lista, peliculaId) {
+                    return Array.isArray(lista.peliculas) && lista.peliculas.some((p) => p.id === peliculaId);
+                },
+
+                async agregarPrimeraCoincidencia(lista) {
+                    const disponibles = this.peliculasFiltradas(lista).filter(
+                        (p) => !this.estaEnLista(lista, p.id)
+                    );
+                    if (disponibles.length === 1) {
+                        await this.agregarPelicula(lista._id, disponibles[0].titulo);
                     }
                 },
 
@@ -354,8 +427,7 @@
                     }
                 },
 
-                async agregarPelicula(listaId) {
-                    const titulo = this.seleccionPorLista[listaId];
+                async agregarPelicula(listaId, titulo) {
                     if (!titulo) return;
                     this.mensajeError = "";
                     this.mensajeExito = "";
@@ -370,7 +442,7 @@
                         if (!res.ok) throw new Error(data.mensaje || "No se pudo añadir la película.");
 
                         this.listas = this.listas.map((l) => (l._id === listaId ? data.lista : l));
-                        this.seleccionPorLista[listaId] = "";
+                        this.busquedaPorLista[listaId] = "";
                     } catch (err) {
                         this.mensajeError = err.message;
                     }

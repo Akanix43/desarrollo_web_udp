@@ -15,29 +15,26 @@
     <link rel="stylesheet" href="diseno.css">
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 
-    
-
     <!-- Bootstrap JavaScript -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
         crossorigin="anonymous"></script>
 
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
- <!-- font -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Urbanist:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
-
-
+    <!-- font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Urbanist:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
 </head>
-<body x-data="{ sesion: !!localStorage.getItem('token'), cerrarSesion() { localStorage.removeItem('token'); this.sesion = false; } }">
+
+<body x-data="{ sesion: !!localStorage.getItem('token'), cerrarSesion() { localStorage.removeItem('token'); localStorage.removeItem('usuario'); this.sesion = false; } }">
     <header class="p-3 mb-3 border-bottom">
         <div class="container-fluid">
 
             <div class="d-flex flex-wrap align-items-center justify-content-start">
 
-               <!-- Logo / nombre -->
+                <!-- Logo / nombre -->
                 <a id="milogo" href="/" class="text-decoration-none order-1 flex-shrink-0 me-3">
                     <img src="https://cdn.creativefabrica.com/2021/12/16/Movie-Camera-PNG-File-Cute-Clip-Art-Graphics-21814792-1.png" alt="Logo wrapit" width="100" height="90" style="position: relative; top: 0; left: 0; margin-top: -50px;">
 
@@ -47,8 +44,6 @@
                     </span>
                 </a>
 
-
-                
                 <!-- Foto / menú de usuario -->
                 <div class="dropdown text-end order-2 order-md-3 ms-auto ms-md-0">
 
@@ -65,19 +60,16 @@
                     </a>
 
                     <ul class="dropdown-menu text-small">
-                        <li x-show="!sesion"><a class="dropdown-item" href="principalHTML/login.html">Iniciar sesión</a></li>
-                        <li x-show="!sesion"><a class="dropdown-item" href="principalHTML/registro.html">Registrarse</a></li>
+                        <li><a class="dropdown-item" href="principalHTML/perfil.html">Perfil</a></li>
                         <li x-show="sesion"><a class="dropdown-item" href="#" @click.prevent="cerrarSesion()">Cerrar sesión</a></li>
                     </ul>
                 </div>
             </div>
 
-                          
+        </div>
     </header>
     
     <!--BARRA AZUUUUUUUL-->  
-    
-    
     <div class="barra">
         <div class="contenedor-del-boton">
             <button type="button" id="btn-menu-lateral">
@@ -90,7 +82,6 @@
             <p id="po"> Estás en presencia de la mejor página de críticas de películas</p>
         </div>
         
-        
         <div id="panel-lateral" class="panel-oculto">
             <div class="panel-header">
                 <h3 id="boton_encabezado">Opciones</h3>
@@ -102,174 +93,152 @@
             <ul class="panel-opciones">
                 <li><a href="index.html">Inicio</a></li>
                 <li><a href="principalHTML/catalogo.html">Catálogo</a></li>
-                <li x-show="!sesion"><a href="principalHTML/login.html">Iniciar sesión</a></li>
-                <li x-show="!sesion"><a href="principalHTML/registro.html">Registrarse</a></li>
-                <li x-show="sesion"><a href="#" @click.prevent="cerrarSesion()">Cerrar sesión</a></li>
+                <li><a href="principalHTML/perfil.html">Perfil</a></li>
             </ul>
         </div>
     </div>            
 
+    <!--Carrusel de películas-->
+    <div class="container my-4">
+        <div id="carouselExampleCaptions" class="carousel slide carrusel-principal">
+            <div class="carousel-indicators">
+                <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Película 1"></button>
+                <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="1" aria-label="Película 2"></button>
+                <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="2" aria-label="Película 3"></button>
+            </div>
+            <div class="carousel-inner">
+                <div class="carousel-item active">
+                    <div class="row g-4">
+                        <div class="col-12 col-md-4">
+                            <!--link de la pelicula y opiniones-->
+                            <a href="peliculasHTML/interestellar.html" class="text-decoration-none">
+                                <img src="../imagenes/interestellar_poster.webp" class="d-block w-100" alt="nombre de la pelicula">
+                            </a>
+                        </div>
+                        <div class="col-12 col-md-8">
+                            <h5 style="color:white">Interestellar</h5>
+                            <p style="color:white">Comentarios relevantes</p>
+                            <article class="comentario">
+                                <p class="autor">Ana</p>
+                                <p>Peliculazaaaa. Me encanta el actor!!!</p>
+                            </article>
+                            <article class="comentario">
+                                <p class="autor">Marco</p>
+                                <p>Sobrevalorada, 5/10.</p>
+                            </article>
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-item">
+                    <div class="row g-4">
+                        <div class="col-12 col-md-4">
+                            <a href="peliculasHTML/el-silencio-de-los-inocentes.html" class="text-decoration-none">
+                                <img src="../imagenes/el_silencio_de_los_inocentes_poster.webp" class="d-block w-100" alt="nombre de la pelicula">
+                            </a>
+                        </div>
+                        <div class="col-12 col-md-8">
+                            <h5 style="color:white">El silencio de los inocentes</h5>
+                            <p style="color:white">Comentarios relevantes</p>
+                            <article class="comentario">
+                                <p class="autor">Dnat128</p>
+                                <p>La ví sin mucha expectativa y me cerró la boca. Obra de arte subvalorada</p>
+                            </article>
+                            <article class="comentario">
+                                <p class="autor">TulioTriviño</p>
+                                <p>Superclase de pelicula, nunca vi ninguna que se le acerque en cuanto a trama en mis 50 años de vida. Muy buena!</p>
+                            </article>
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-item">
+                    <div class="row g-4">
+                        <div class="col-12 col-md-4">
+                            <a href="peliculasHTML/resplandor-de-una-mente-sin-recuerdos.html" class="text-decoration-none">
+                                <img src="../imagenes/resplandor_de_una_mente_sin_recuerdos_poster.webp" class="d-block w-100" alt="nombre de la pelicula">
+                            </a>
+                        </div>
+                        <div class="col-12 col-md-8">
+                            <h5 style="color:white">Resplandor de una mente sin recuerdos</h5>
+                            <p style="color:white">Comentarios relevantes</p>
+                            <article class="comentario">
+                                <p class="autor">SilvaH</p>
+                                <p>Es una pelicula distinta, me encanta la comedia pero los actores no me convencen en su labor. De todas maneras un 8/10.</p>
+                            </article>
+                            <article class="comentario">
+                                <p class="autor">PedroRubio1</p>
+                                <p>Es una excelente pelicula, te ries, y disfrutas de la trama. Excelente!!</p>
+                            </article>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
-   <!--Carrusel de películas-->
-<div class="container my-4">
-<div id="carouselExampleCaptions" class="carousel slide carrusel-principal">
-  <div class="carousel-indicators">
-    <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Película 1"></button>
-    <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="1" aria-label="Película 2"></button>
-    <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="2" aria-label="Película 3"></button>
-  </div>
-  <div class="carousel-inner">
-    <div class="carousel-item active">
-        <div class="row g-4">
+            <button class="carousel-control-prev" type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide="prev">
+                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                <span class="visually-hidden">Previous</span>
+            </button>
+            <button class="carousel-control-next" type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide="next">
+                <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                <span class="visually-hidden">Next</span>
+            </button>
+        </div>
+    </div>  
 
-        <div class="col-12 col-md-4">
-        <!--link de la pelicula y opiniones-->
-    <a href="peliculasHTML/interestellar.html" class="text-decoration-none">
-      <img src="../imagenes/interestellar_poster.webp" class="d-block w-100" alt="nombre de la pelicula">
-    </a>
-    </div>
-    <div class="col-12 col-md-8">
-        <h5 style="color:white">Interestellar</h5>
-        <p style="color:white">Comentarios relevantes</p>
-        <article class="comentario">
-        <p class="autor">Ana</p>
-        <p>Peliculazaaaa. Me encanta el actor!!!</p>
-    </article>
-    <article class="comentario">
-        <p class="autor">Marco</p>
-        <p>Sobrevalorada, 5/10.</p>
-    </article>
-</div>
-    </div>
-</div>
-    <div class="carousel-item">
-        <div class="row g-4">
-
-        <div class="col-12 col-md-4">
-        <a href="peliculasHTML/el-silencio-de-los-inocentes.html" class="text-decoration-none">
-      <img src="../imagenes/el_silencio_de_los_inocentes_poster.webp" class="d-block w-100" alt="nombre de la pelicula">
-      </a>
-    </div>
-    <div class="col-12 col-md-8">
-        <h5 style="color:white">El silencio de los inocentes</h5>
-        <p style="color:white">Comentarios relevantes</p>
-        <article class="comentario">
-        <p class="autor">Dnat128</p>
-        <p>La ví sin mucha expectativa y me cerró la boca. Obra de arte subvalorada</p>
-    </article>
-    <article class="comentario">
-        <p class="autor">TulioTriviño</p>
-        <p>Superclase de pelicula, nunca vi ninguna que se le acerque en cuanto a trama en mis 50 años de vida. Muy buena!</p>
-    </article>
-</div>
-    </div>
-</div>
-    <div class="carousel-item">
-        <div class="row g-4">
-
-        <div class="col-12 col-md-4">
-    <a href="peliculasHTML/resplandor-de-una-mente-sin-recuerdos.html" class="text-decoration-none">
-      <img src="../imagenes/resplandor_de_una_mente_sin_recuerdos_poster.webp" class="d-block w-100" alt="nombre de la pelicula">
-      </a>
-    </div>
-    <div class="col-12 col-md-8">
-        <h5 style="color:white">Resplandor de una mente sin recuerdos</h5>
-        <p style="color:white">Comentarios relevantes</p>
-        <article class="comentario">
-        <p class="autor">SilvaH</p>
-        <p>Es una pelicula distinta, me encanta la comedia pero los actores no me convencen en su labor. De todas maneras un 8/10.</p>
-    </article>
-    <article class="comentario">
-        <p class="autor">PedroRubio1</p>
-        <p>Es una excelente pelicula, te ries, y disfrutas de la trama. Excelente!!</p>
-    </article>
-</div>
-    </div>
-</div>
-  </div>
-
-  <button class="carousel-control-prev" type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide="prev">
-    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-    <span class="visually-hidden">Previous</span>
-  </button>
-  <button class="carousel-control-next" type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide="next">
-    <span class="carousel-control-next-icon" aria-hidden="true"></span>
-    <span class="visually-hidden">Next</span>
-  </button>
-</div>
-</div>  
-    
-
-<section id="catalogo-peliculas">
-    <h2 style="text-align: center; color: white;"> Catálogo de Peliculas</h2>
+    <section id="catalogo-peliculas">
+        <h2 style="text-align: center; color: white;"> Catálogo de Peliculas</h2>
 
         <div class="catalogo-grid">
-        <article class="c_peli">
-            <a href="peliculasHTML/cars.html">
-                <img src="../imagenes/cars_poster.webp" 
-                     alt="Póster Cars" class="img-fluid">
+            <article class="c_peli">
+                <a href="peliculasHTML/cars.html">
+                    <img src="../imagenes/cars_poster.webp" alt="Póster Cars" class="img-fluid">
+                </a>
+            </article>    
+
+            <article class="c_peli">
+                <a href="peliculasHTML/rocky.html">
+                    <img src="../imagenes/rocky_poster.webp" alt="Póster Rocky" class="img-fluid">
+                </a>
+            </article>    
+
+            <article class="c_peli">
+                <a href="peliculasHTML/lalaland.html">
+                    <img src="../imagenes/lalaland_poster.webp" alt="Póster La La Land" class="img-fluid">
+                </a>
+            </article>    
+
+            <article class="c_peli">
+                <a href="peliculasHTML/los-increibles-2.html">
+                    <img src="../imagenes/los_increibles_2_poster.webp" alt="Póster Los Increíbles 2" class="img-fluid">
+                </a>
+            </article>
+        </div>
+    </section>
+
+    <!-- contactos -->
+    <ul class="nav col-12 col-lg-auto me-lg-auto mb-2 justify-content-center mb-md-0">
+        <li>
+            <a href="#" class="nav-link px-2 link-">
+                <p style="color: white;"> Contactanos: </p>
             </a>
-        </article>    
-
-        <article class="c_peli">
-            <a href="peliculasHTML/rocky.html">
-                <img src="../imagenes/rocky_poster.webp" 
-                     alt="Póster Rocky" class="img-fluid">
+        </li>
+        <li>
+            <a href="#" class="nav-link px-2 link-body-emphasis">
+                <p style="color: white;">pablo.allendes@mail.udp.cl</p>
             </a>
-        </article>    
-
-        <article class="c_peli">
-            <a href="peliculasHTML/lalaland.html">
-                <img src="../imagenes/lalaland_poster.webp" 
-                     alt="Póster La La Land" class="img-fluid">
+        </li>
+        <li>
+            <a href="#" class="nav-link px-2 link-body-emphasis">
+                <p style="color: white;">olexiy.karpichkov@mail.udp.cl</p>
             </a>
-        </article>    
-
-        <article class="c_peli">
-            <a href="peliculasHTML/los-increibles-2.html">
-                <img src="../imagenes/los_increibles_2_poster.webp" 
-                     alt="Póster Los Increíbles 2" class="img-fluid">
+        </li>
+        <li>
+            <a href="#" class="nav-link px-2 link-body-emphasis">
+                <p style="color: white;">pilar.fuenzalida@mail.udp.cl</p>
             </a>
-        </article>
-    </div>
-</section>
+        </li>
+    </ul>
 
-<!-- contactos -->
-                <ul class="nav col-12 col-lg-auto me-lg-auto mb-2 justify-content-center mb-md-0">
-
-                    <li>
-                        <a href="#" class="nav-link px-2 link-">
-                            <p style="color: white;"> Contactanos: </p>
-                        </a>
-                    </li>
-
-                    <li>
-                        <a href="#" class="nav-link px-2 link-body-emphasis">
-                            <p style="color: white;">pablo.allendes@mail.udp.cl</p>
-                        </a>
-                    </li>
-
-                    <li>
-                        <a href="#" class="nav-link px-2 link-body-emphasis">
-                            <p style="color: white;">olexiy.karpichkov@mail.udp.cl</p>
-                        </a>
-                    </li>
-
-                    <li>
-                        <a href="#" class="nav-link px-2 link-body-emphasis">
-                            <p style="color: white;">pilar.fuenzalida@mail.udp.cl</p>
-                        </a>
-                    </li>
-
-                </ul>
-
-
-  <!-- NUESTRO JS PROPIO -->
+    <!-- NUESTRO JS PROPIO -->
     <script src="jscript/script.js"></script>              
-
-
-
-
-
 </body>
 </html>

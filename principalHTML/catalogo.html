@@ -5,28 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Catálogo Completo</title>
 
-    <!-- concecta con boostrap para las clases card, row -->
+    <!-- Conecta con Bootstrap para las clases card, row -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="../diseno.css">
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
-<!-- cards del boostrap -->
 
-    <body x-data="{ sesion: !!localStorage.getItem('token'), cerrarSesion(){ localStorage.removeItem('token'); this.sesion = false;}}">
-      <nav class="d-flex flex-wrap align-items-center gap-3 p-3 border-bottom border-secondary">
-
+<body>
+    <nav class="d-flex flex-wrap align-items-center gap-3 p-3 border-bottom border-secondary">
         <a href="../index.html" class="text-white text-decoration-none fw-bold">CritiFilms</a>
         <a href="../index.html" class="text-white text-decoration-none">Inicio</a>
         <a href="catalogo.html" class="text-white text-decoration-none">Catálogo</a>
-        <a x-show="!sesion" href="login.html" class="text-white text-decoration-none">Iniciar sesión</a>
-        <a x-show="!sesion" href="registro.html" class="text-white text-decoration-none">Registrarse</a>
-        <a x-show="sesion" href="#" @click.prevent="cerrarSesion()" class="text-white text-decoration-none">Cerrar sesión</a>
+        <a href="perfil.html" class="text-white text-decoration-none">Perfil</a>
+    </nav>
 
-
-      </nav>  
     <div class="container mt-4 mb-5" x-data="catalogoApp()">
-
-        
         <h1 class="mb-4" style="color: white">Catálogo</h1>
         <input type="text" x-model="busqueda" placeholder="Buscar por título..." class="form-control mb-3" style="max-width: 400px;">
 
@@ -39,59 +32,54 @@
         <p x-show="cargando" style="color: white">Cargando películas...</p>
         <p x-show="error" style="color: salmon; display: none;">Ocurrió un error al cargar el catálogo.</p>
         <p x-show="!cargando && !error && filtradas.length === 0" style="color: white; display: none;">No se encontraron películas con ese nombre.</p>
-        
-        
-    
 
-<div class="row row-cols-1 row-cols-md-3 g-4">
-    <template x-for="pelicula in filtradas" :key="pelicula.id">
-        <div class="col">
-            <div class="card bg-dark">
-                <img class="card-img-top" :src="pelicula.poster" :alt="pelicula.titulo" style="aspect-ratio: 2/3; object-fit: cover;">
-                <div class="card-body">
-                    <h5 class="card-title mb-0">
-                        <a :href="pelicula.pagina" class="text-decoration-none stretched-link" style="color: white;" x-text="pelicula.titulo"></a>
-                    </h5>
+        <div class="row row-cols-1 row-cols-md-3 g-4">
+            <template x-for="pelicula in filtradas" :key="pelicula.id">
+                <div class="col">
+                    <div class="card bg-dark">
+                        <img class="card-img-top" :src="pelicula.poster" :alt="pelicula.titulo" style="aspect-ratio: 2/3; object-fit: cover;">
+                        <div class="card-body">
+                            <h5 class="card-title mb-0">
+                                <a :href="pelicula.pagina" class="text-decoration-none stretched-link" style="color: white;" x-text="pelicula.titulo"></a>
+                            </h5>
+                        </div>
+                    </div>
                 </div>
-            </div>
+            </template>
         </div>
-    </template>
-</div>   
-            
-
-        
     </div>
-</body>
-<script>
-function catalogoApp() {
-  return {
-    peliculas: [],
-    busqueda: '',
-    cargando: true,
-    error: false,
-    mostrarAyuda: false,
-    get filtradas() {
-      return this.peliculas.filter(p =>
-        p.titulo.toLowerCase().includes(this.busqueda.toLowerCase())
-      );
-    },
 
-    init() {
-      fetch('../datos/peliculas.json')
-        .then(r => {
-          if (!r.ok) throw new Error('No se pudo cargar el archivo');
-          return r.json();
-        })
-        .then(datos => {
-          this.peliculas = datos;
-          this.cargando = false;
-        })
-        .catch(() => {
-          this.error = true;
-          this.cargando = false;
-        });
+    <script>
+    function catalogoApp() {
+      return {
+        peliculas: [],
+        busqueda: '',
+        cargando: true,
+        error: false,
+        mostrarAyuda: false,
+        get filtradas() {
+          return this.peliculas.filter(p =>
+            p.titulo.toLowerCase().includes(this.busqueda.toLowerCase())
+          );
+        },
+
+        init() {
+          fetch('../datos/peliculas.json')
+            .then(r => {
+              if (!r.ok) throw new Error('No se pudo cargar el archivo');
+              return r.json();
+            })
+            .then(datos => {
+              this.peliculas = datos;
+              this.cargando = false;
+            })
+            .catch(() => {
+              this.error = true;
+              this.cargando = false;
+            });
+        }
+      }
     }
-  }
-}
-</script>
+    </script>
+</body>
 </html>
