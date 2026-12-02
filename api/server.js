@@ -180,8 +180,6 @@ app.get("/api/resenas/:pelicula", verificarJWT, async (req, res) => {
     if (!pelicula) {
       return res.status(400).json({ mensaje: "Indica la película." });
     }
-
-    // Versión estricta (cada usuario ve solo lo suyo): { pelicula, usuarioId: req.usuario.id }
     const lista = await resenas
       .find({ pelicula })
       .sort({ creadoEn: -1 })
@@ -436,6 +434,68 @@ app.delete("/api/listas/:id", verificarJWT, async (req, res) => {
     res.status(500).json({ mensaje: "No se pudo eliminar la lista." });
   }
 });
+
+
+
+// --- RUTA DE ESTADÍSTICAS (PROTEGIDA CON JWT) ---
+
+app.get("/api/estadisticas", verificarJWT, async (req, res) => {
+  try {
+    const usuarioId = req.usuario.id;
+
+    // para poder obtener las reseñas de los usuarios
+    const resenasUsuario = await resenas.find({ usuarioId }).toArray();
+    const todasLasResenas = await resenas.find({}).toArray();
+
+    // Obtiene listas del usuario y calcula las películas únicas en sus listas
+    const listasUsuario = await listas.find({ usuarioId }).toArray();
+    const idsPeliculasEnListas = new Set();
+    listasUsuario.forEach((lista) => {
+      if (Array.isArray(lista.peliculas)) {
+        lista.peliculas.forEach((p) => idsPeliculasEnListas.add(p.id));
+      }
+    });
+
+    // Calcula el promedio de puntaje del usuario (escala de 1 al 5)
+    const sumaUsuario = resenasUsuario.reduce((acc, r) => acc + Number(r.puntaje || 0), 0);
+    const promedioUsuario = resenasUsuario.length > 0
+      ? Number((sumaUsuario / resenasUsuario.length).toFixed(1))
+      : 0;
+
+    // Calcula el promedio de puntaje global de la pagina
+    const sumaSitio = todasLasResenas.reduce((acc, r) => acc + Number(r.puntaje || 0), 0);
+    const promedioSitio = todasLasResenas.length > 0
+      ? Number((sumaSitio / todasLasResenas.length).toFixed(1))
+      : 0;
+
+    // Ranking de películas mejor calificadas de la pagina
+    const mejoresPeliculas = await resenas.aggregate([
+      {
+        $group: {
+          _id: "$pelicula",
+          promedio: { $avg: "$puntaje" },
+          cantidadResenas: { $sum: 1 }
+        }
+      },
+      { $sort: { promedio: -1, cantidadResenas: -1 } },
+      { $limit: 5 }
+    ]).toArray();
+
+    res.json({
+      totalPeliculasEnListas: idsPeliculasEnListas.size,
+      totalListasUsuario: listasUsuario.length,
+      totalResenasUsuario: resenasUsuario.length,
+      totalResenasSitio: todasLasResenas.length,
+      promedioUsuario,
+      promedioSitio,
+      mejoresPeliculas
+    });
+  } catch (error) {
+    console.error("GET /api/estadisticas:", error.message);
+    res.status(500).json({ mensaje: "No se pudieron calcular las estadísticas." });
+  }
+});
+
 
 async function iniciar() {
   await cliente.connect();

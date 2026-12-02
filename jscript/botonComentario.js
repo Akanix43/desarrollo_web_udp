@@ -3,127 +3,142 @@ const API_BASE = "/api";
 function comentarioForm() {
   return {
     pelicula: document.body.dataset.pelicula || "Película",
-    nombre: localStorage.getItem("usuario") || "",
     comentario: "",
     puntaje: 0,
     estado: "",
     mensajeError: "",
-    todosLosVotos: JSON.parse(localStorage.getItem("calificaciones_peliculas") || "[]"),
+    cargando: false, // true mientras se piden las reseñas al servidor
+    resenas: [], // reseñas de ESTA película, vienen del servidor (no se guardan en localStorage)
+    editandoId: null, // si tiene valor, el formulario está editando esa reseña
 
     get estaAutenticado() {
       return Boolean(localStorage.getItem("token"));
     },
 
-    get usuarioActual() {
-      return localStorage.getItem("usuario") || "";
-    },
-
     get comentariosPelicula() {
-      return this.todosLosVotos.filter((item) => item.pelicula === this.pelicula);
+      return this.resenas;
     },
 
     get totalVotosPelicula() {
-      return this.comentariosPelicula.length;
+      return this.resenas.length;
     },
 
     get promedioPelicula() {
       if (this.totalVotosPelicula === 0) return "0.0";
-      const suma = this.comentariosPelicula.reduce((acc, item) => acc + Number(item.puntaje || 0), 0);
+      const suma = this.resenas.reduce((acc, item) => acc + Number(item.puntaje || 0), 0);
       return (suma / this.totalVotosPelicula).toFixed(1);
     },
 
-    get totalVotosGeneral() {
-      return this.todosLosVotos.length;
-    },
-
-    get promedioGeneral() {
-      if (this.totalVotosGeneral === 0) return "0.0";
-      const suma = this.todosLosVotos.reduce((acc, item) => acc + Number(item.puntaje || 0), 0);
-      return (suma / this.totalVotosGeneral).toFixed(1);
-    },
-
+    // El servidor marca con propia:true las reseñas del usuario del token
     esPropietario(item) {
-      if (!this.estaAutenticado || !item._id) return false;
-      const autor = item.usuario || item.nombre;
-      return autor === this.usuarioActual;
+      return this.estaAutenticado && item.propia === true;
+    },
+
+    cabeceras() {
+      return {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${localStorage.getItem("token")}`
+      };
+    },
+
+    // Si el token venció o es inválido, se limpia la sesión
+    sesionExpirada() {
+      localStorage.removeItem("token");
+      localStorage.removeItem("usuario");
+      this.resenas = [];
+      this.estado = "error";
+      this.mensajeError = "Tu sesión expiró. Vuelve a iniciar sesión.";
     },
 
     async init() {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
-      try {
-        const res = await fetch(`${API_BASE}/resenas`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-
-        if (res.ok) {
-          const resenasServidor = await res.json();
-          const deOtrasSesiones = this.todosLosVotos.filter((v) => !v._id);
-          this.todosLosVotos = [...resenasServidor, ...deOtrasSesiones];
-          localStorage.setItem("calificaciones_peliculas", JSON.stringify(this.todosLosVotos));
-        }
-      } catch (error) {
-        console.warn("Modo local activo: no se pudo conectar con la API.");
-      }
+      await this.cargarResenas();
     },
 
-    async enviarComentario() {
-      const nombreLimpio = this.nombre.trim();
-      const textoLimpio = this.comentario.trim();
-      const puntajeNum = Number(this.puntaje);
-
-      if (!nombreLimpio || !textoLimpio || puntajeNum < 1 || puntajeNum > 5) {
-        this.estado = "error";
-        this.mensajeError = "Completa tu nombre, escribe un comentario y selecciona entre 1 y 5 estrellas.";
+    async cargarResenas() {
+      if (!this.estaAutenticado) {
+        this.resenas = [];
         return;
       }
 
-      const token = localStorage.getItem("token");
-
-      if (token) {
-        try {
-          const res = await fetch(`${API_BASE}/resenas`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`
-            },
-            body: JSON.stringify({
-              pelicula: this.pelicula,
-              puntaje: puntajeNum,
-              comentario: textoLimpio
-            })
-          });
-
-          const data = await res.json();
-          if (!res.ok) {
-            this.estado = "error";
-            this.mensajeError = data.mensaje || "No se pudo guardar la reseña en el servidor.";
-            return;
-          }
-
-          this.todosLosVotos.unshift(data.registro);
-        } catch (error) {
-          this.estado = "error";
-          this.mensajeError = "Error de conexión con la API.";
-          return;
-        }
-      } else {
-        this.todosLosVotos.unshift({
-          pelicula: this.pelicula,
-          nombre: nombreLimpio,
-          puntaje: puntajeNum,
-          texto: textoLimpio,
-          creadoEn: new Date().toISOString()
+      this.cargando = true;
+      try {
+        const res = await fetch(`${API_BASE}/resenas/${encodeURIComponent(this.pelicula)}`, {
+          headers: this.cabeceras()
         });
-      }
 
-      localStorage.setItem("calificaciones_peliculas", JSON.stringify(this.todosLosVotos));
+        if (res.status === 401) return this.sesionExpirada();
+        if (!res.ok) throw new Error("respuesta no válida");
+
+        this.resenas = await res.json();
+      } catch (error) {
+        this.estado = "error";
+        this.mensajeError = "No se pudieron cargar las reseñas desde el servidor.";
+      } finally {
+        this.cargando = false;
+      }
+    },
+
+    editarComentario(item) {
+      this.editandoId = item._id;
+      this.comentario = item.comentario;
+      this.puntaje = Number(item.puntaje);
+      this.estado = "";
+      this.mensajeError = "";
+    },
+
+    cancelarEdicion() {
+      this.editandoId = null;
+      this.comentario = "";
+      this.puntaje = 0;
+    },
+
+    async enviarComentario() {
+      const textoLimpio = this.comentario.trim();
+      const puntajeNum = Number(this.puntaje);
 
       if (!this.estaAutenticado) {
-        this.nombre = "";
+        this.estado = "error";
+        this.mensajeError = "Inicia sesión para comentar y puntuar.";
+        return;
       }
+
+      if (!textoLimpio || !Number.isInteger(puntajeNum) || puntajeNum < 1 || puntajeNum > 5) {
+        this.estado = "error";
+        this.mensajeError = "Escribe un comentario y selecciona entre 1 y 5 estrellas.";
+        return;
+      }
+
+      const editando = this.editandoId !== null;
+      const url = editando ? `${API_BASE}/resenas/${this.editandoId}` : `${API_BASE}/resenas`;
+      const cuerpo = editando
+        ? { puntaje: puntajeNum, comentario: textoLimpio }
+        : { pelicula: this.pelicula, puntaje: puntajeNum, comentario: textoLimpio };
+
+      try {
+        const res = await fetch(url, {
+          method: editando ? "PUT" : "POST",
+          headers: this.cabeceras(),
+          body: JSON.stringify(cuerpo)
+        });
+
+        if (res.status === 401) return this.sesionExpirada();
+
+        const data = await res.json();
+        if (!res.ok) {
+          this.estado = "error";
+          this.mensajeError = data.mensaje || "No se pudo guardar la reseña en el servidor.";
+          return;
+        }
+      } catch (error) {
+        this.estado = "error";
+        this.mensajeError = "Error de conexión con la API.";
+        return;
+      }
+
+      // Se vuelve a pedir la lista para mostrar exactamente lo que quedó guardado
+      await this.cargarResenas();
+
+      this.editandoId = null;
       this.comentario = "";
       this.puntaje = 0;
       this.estado = "exito";
@@ -131,14 +146,15 @@ function comentarioForm() {
     },
 
     async eliminarComentario(id) {
-      const token = localStorage.getItem("token");
-      if (!token || !id) return;
+      if (!this.estaAutenticado || !id) return;
 
       try {
         const res = await fetch(`${API_BASE}/resenas/${id}`, {
           method: "DELETE",
-          headers: { Authorization: `Bearer ${token}` }
+          headers: this.cabeceras()
         });
+
+        if (res.status === 401) return this.sesionExpirada();
 
         const data = await res.json();
         if (!res.ok) {
@@ -147,8 +163,8 @@ function comentarioForm() {
           return;
         }
 
-        this.todosLosVotos = this.todosLosVotos.filter((item) => item._id !== id);
-        localStorage.setItem("calificaciones_peliculas", JSON.stringify(this.todosLosVotos));
+        this.resenas = this.resenas.filter((item) => item._id !== id);
+        if (this.editandoId === id) this.cancelarEdicion();
         this.estado = "";
         this.mensajeError = "";
       } catch (error) {

@@ -58,6 +58,8 @@
                 <p>En Interstellar, Christopher Nolan orquesta una colosal sinfonía donde el rigor de la astrofísica teórica converge con la fragilidad más visceral de la condición humana, transformando la desesperada odisea por la supervivencia de nuestra especie en un desgarrador estudio sobre la entropía, el duelo y la tiranía del tiempo. Sostenida por la deslumbrante cinematografía de Hoyte van Hoytema —que captura con una elegancia monumental tanto el polvo árido de una Tierra agónica como el sobrecogedor y aterrador abismo de los agujeros negros— y empujada por la titánica partitura de órgano de Hans Zimmer, la cinta prescinde deliberadamente de la frialdad aséptica de la ciencia ficción tradicional para anclarse en la desgarradora vulnerabilidad interpretativa de Matthew McConaughey. Si bien su tercer acto bordea el melodrama cuántico al elevar el amor a una suerte de constante física trascendental —una audacia discursiva que polariza a los puristas del género—, la ambición de Nolan triunfa al reconciliar las leyes implacables de la relatividad general con el eco de un dolor íntimo e indeleble; es, en última instancia, una obra de escala hiperbólica que se atreve a sugerir que el horizonte de sucesos más insondable del cosmos no es gravitacional, sino el vacío que dejamos entre nosotros y aquellos que prometimos no abandonar jamás.</p>
             </div>
 
+            <p x-show="cargando" style="display: none;">Cargando reseñas...</p>
+
             <template x-for="(c, i) in comentariosPelicula" :key="c._id || i">
                 <article class="comentario">
                     <div class="cabecera-comentario">
@@ -66,7 +68,7 @@
                     </div>
                     <p x-text="c.texto || c.comentario" style="white-space: pre-wrap;"></p>
                     <button
-                        x-show="c._id"
+                        x-show="esPropietario(c)"
                         type="button"
                         @click="eliminarComentario(c._id)"
                         style="background: #b91c1c; color: white; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; margin-top: 6px;"
@@ -79,14 +81,6 @@
             <div style="margin-top: 30px; border-top: 1px solid black; padding-top: 20px;">
                 <h3>Añadir un comentario y puntuación</h3>
                 <form @submit.prevent="enviarComentario()">
-                    <input
-                        type="text"
-                        x-model="nombre"
-                        :readonly="estaAutenticado"
-                        placeholder="Tu nombre"
-                        maxlength="40"
-                        style="width: 100%; padding: 10px; margin-bottom: 10px; box-sizing: border-box;"
-                    >
                     <textarea
                         name="comentario"
                         x-model="comentario"
