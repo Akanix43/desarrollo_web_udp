@@ -1,6 +1,6 @@
 const API_BASE =
   window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
-    ? "http://localhost:3000/api"
+    ? "http://127.0.0.1:3000/api"
     : "/api";
 
 function comentarioForm() {
@@ -15,6 +15,10 @@ function comentarioForm() {
 
     get estaAutenticado() {
       return Boolean(localStorage.getItem("token"));
+    },
+
+    get usuarioActual() {
+      return localStorage.getItem("usuario") || "";
     },
 
     get comentariosPelicula() {
@@ -41,6 +45,12 @@ function comentarioForm() {
       return (suma / this.totalVotosGeneral).toFixed(1);
     },
 
+    esPropietario(item) {
+      if (!this.estaAutenticado || !item._id) return false;
+      const autor = item.usuario || item.nombre;
+      return autor === this.usuarioActual;
+    },
+
     async init() {
       const token = localStorage.getItem("token");
       if (!token) return;
@@ -52,7 +62,6 @@ function comentarioForm() {
 
         if (res.ok) {
           const resenasServidor = await res.json();
-          // Sincroniza las reseñas privadas del usuario desde MongoDB
           const deOtrasSesiones = this.todosLosVotos.filter((v) => !v._id);
           this.todosLosVotos = [...resenasServidor, ...deOtrasSesiones];
           localStorage.setItem("calificaciones_peliculas", JSON.stringify(this.todosLosVotos));
@@ -75,7 +84,6 @@ function comentarioForm() {
 
       const token = localStorage.getItem("token");
 
-      // Si hay sesión iniciada con JWT, guarda en MongoDB mediante POST /api/resenas
       if (token) {
         try {
           const res = await fetch(`${API_BASE}/resenas`, {
@@ -105,7 +113,6 @@ function comentarioForm() {
           return;
         }
       } else {
-        // Modo local sin sesión: guarda en localStorage para calcular contadores y promedios
         this.todosLosVotos.unshift({
           pelicula: this.pelicula,
           nombre: nombreLimpio,
@@ -124,6 +131,33 @@ function comentarioForm() {
       this.puntaje = 0;
       this.estado = "exito";
       this.mensajeError = "";
+    },
+
+    async eliminarComentario(id) {
+      const token = localStorage.getItem("token");
+      if (!token || !id) return;
+
+      try {
+        const res = await fetch(`${API_BASE}/resenas/${id}`, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` }
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          this.estado = "error";
+          this.mensajeError = data.mensaje || "No se pudo eliminar la reseña.";
+          return;
+        }
+
+        this.todosLosVotos = this.todosLosVotos.filter((item) => item._id !== id);
+        localStorage.setItem("calificaciones_peliculas", JSON.stringify(this.todosLosVotos));
+        this.estado = "";
+        this.mensajeError = "";
+      } catch (error) {
+        this.estado = "error";
+        this.mensajeError = "Error de conexión con la API al eliminar.";
+      }
     }
   };
 }
