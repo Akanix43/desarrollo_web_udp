@@ -32,6 +32,12 @@ const DB_NAME = process.env.DB_NAME || "curso_web";
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "2h";
 const AVATAR_POR_DEFECTO =
   "https://cdn.creativefabrica.com/2021/12/16/Movie-Camera-PNG-File-Cute-Clip-Art-Graphics-21814792-1.png";
+const ADMIN_USUARIOS = new Set(
+  String(process.env.ADMIN_USUARIOS || "")
+    .split(",")
+    .map((u) => u.trim().toLowerCase())
+    .filter(Boolean)
+);
 
 const cliente = new MongoClient(URI);
 let usuarios;
@@ -59,11 +65,24 @@ function verificarJWT(req, res, next) {
 
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET);
-    req.usuario = { id: payload.sub, usuario: payload.usuario };
+    req.usuario = {
+      id: payload.sub,
+      usuario: payload.usuario,
+      rol: payload.rol === "admin" ? "admin" : "usuario"
+    };
     next();
   } catch (error) {
     return res.status(401).json({ mensaje: "Token inválido o expirado." });
   }
+}
+
+function verificarAdmin(req, res, next) {
+  if (req.usuario?.rol !== "admin") {
+    return res.status(403).json({
+      mensaje: "Acceso denegado: se requiere rol de administrador."
+    });
+  }
+  next();
 }
 
 // --- RUTAS PÚBLICAS ---
@@ -84,10 +103,12 @@ app.post("/api/registro", async (req, res) => {
       return res.status(409).json({ mensaje: "Ese usuario ya está registrado." });
     }
 
+    const rolInicial = ADMIN_USUARIOS.has(usuarioNormalizado) ? "admin" : "usuario";
     const claveHash = await bcrypt.hash(clave, 12);
     const resultado = await usuarios.insertOne({
       usuario,
       usuarioNormalizado,
+      rol: rolInicial,
       nombreMostrar: usuario,
       biografia: "",
       avatar: AVATAR_POR_DEFECTO,
@@ -98,7 +119,7 @@ app.post("/api/registro", async (req, res) => {
     });
 
     const token = jwt.sign(
-      { sub: resultado.insertedId.toString(), usuario },
+      { sub: resultado.insertedId.toString(), usuario, rol: rolInicial },
       process.env.JWT_SECRET,
       { expiresIn: JWT_EXPIRES_IN }
     );
@@ -106,6 +127,7 @@ app.post("/api/registro", async (req, res) => {
     res.status(201).json({
       mensaje: "Cuenta creada correctamente.",
       usuario,
+      rol: rolInicial,
       token
     });
   } catch (error) {
@@ -133,8 +155,13 @@ app.post("/api/login", async (req, res) => {
       return res.status(401).json({ mensaje: "Usuario o clave incorrectos." });
     }
 
+    const rol =
+      persona.rol === "admin" || ADMIN_USUARIOS.has(usuarioNormalizado)
+        ? "admin"
+        : "usuario";
+
     const token = jwt.sign(
-      { sub: persona._id.toString(), usuario: persona.usuario },
+      { sub: persona._id.toString(), usuario: persona.usuario, rol },
       process.env.JWT_SECRET,
       { expiresIn: JWT_EXPIRES_IN }
     );
@@ -142,6 +169,7 @@ app.post("/api/login", async (req, res) => {
     res.json({
       mensaje: "Inicio de sesión exitoso.",
       usuario: persona.usuario,
+      rol,
       token
     });
   } catch (error) {
@@ -159,6 +187,7 @@ app.get("/api/perfil", verificarJWT, async (req, res) => {
       {
         projection: {
           usuario: 1,
+          rol: 1,
           nombreMostrar: 1,
           biografia: 1,
           avatar: 1,
@@ -174,6 +203,7 @@ app.get("/api/perfil", verificarJWT, async (req, res) => {
     }
     res.json({
       usuario: persona.usuario,
+      rol: persona.rol === "admin" ? "admin" : "usuario",
       nombreMostrar: persona.nombreMostrar || persona.usuario,
       biografia: persona.biografia || "",
       avatar: persona.avatar || AVATAR_POR_DEFECTO,
@@ -256,6 +286,7 @@ app.put("/api/perfil", verificarJWT, async (req, res) => {
       {
         projection: {
           usuario: 1,
+          rol: 1,
           nombreMostrar: 1,
           biografia: 1,
           avatar: 1,
@@ -269,6 +300,7 @@ app.put("/api/perfil", verificarJWT, async (req, res) => {
       mensaje: "Perfil actualizado correctamente.",
       perfil: {
         usuario: actualizado.usuario,
+        rol: actualizado.rol === "admin" ? "admin" : "usuario",
         nombreMostrar: actualizado.nombreMostrar || actualizado.usuario,
         biografia: actualizado.biografia || "",
         avatar: actualizado.avatar || AVATAR_POR_DEFECTO,
@@ -469,7 +501,6 @@ app.get("/api/resenas/:pelicula", verificarJWT, async (req, res) => {
       meGusta: Array.isArray(r.likes) && r.likes.includes(req.usuario.id)
     }));
 
-    // Más likes primero; si empatan, la más reciente primero
     resultado.sort(
       (a, b) => b.likes - a.likes || new Date(b.creadoEn) - new Date(a.creadoEn)
     );
@@ -612,6 +643,27 @@ app.delete("/api/resenas/:id", verificarJWT, async (req, res) => {
     res.json({ mensaje: "Reseña eliminada." });
   } catch (error) {
     console.error("DELETE /api/resenas:", error.message);
+    res.status(500).json({ mensaje: "No se pudo eliminar la reseña." });
+  }
+});
+
+// --- RUTA DE MODERACIÓN ADMINISTRATIVA ---
+
+app.delete("/api/admin/resenas/:id", verificarJWT, verificarAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!ObjectId.isValid(id)) {
+      return res.status(400).json({ mensaje: "Identificador inválido." });
+    }
+
+    const resultado = await resenas.deleteOne({ _id: new ObjectId(id) });
+    if (resultado.deletedCount === 0) {
+      return res.status(404).json({ mensaje: "Reseña no encontrada." });
+    }
+
+    res.json({ mensaje: "Reseña eliminada por moderación administrativa." });
+  } catch (error) {
+    console.error("DELETE /api/admin/resenas/:id:", error.message);
     res.status(500).json({ mensaje: "No se pudo eliminar la reseña." });
   }
 });
@@ -769,11 +821,9 @@ app.get("/api/estadisticas", verificarJWT, async (req, res) => {
   try {
     const usuarioId = req.usuario.id;
 
-    // para poder obtener las reseñas de los usuarios
     const resenasUsuario = await resenas.find({ usuarioId }).toArray();
     const todasLasResenas = await resenas.find({}).toArray();
 
-    // Obtiene listas del usuario y calcula las películas únicas en sus listas
     const listasUsuario = await listas.find({ usuarioId }).toArray();
     const idsPeliculasEnListas = new Set();
     listasUsuario.forEach((lista) => {
@@ -782,19 +832,16 @@ app.get("/api/estadisticas", verificarJWT, async (req, res) => {
       }
     });
 
-    // Calcula el promedio de puntaje del usuario (escala de 1 al 5)
     const sumaUsuario = resenasUsuario.reduce((acc, r) => acc + Number(r.puntaje || 0), 0);
     const promedioUsuario = resenasUsuario.length > 0
       ? Number((sumaUsuario / resenasUsuario.length).toFixed(1))
       : 0;
 
-    // Calcula el promedio de puntaje global de la pagina
     const sumaSitio = todasLasResenas.reduce((acc, r) => acc + Number(r.puntaje || 0), 0);
     const promedioSitio = todasLasResenas.length > 0
       ? Number((sumaSitio / todasLasResenas.length).toFixed(1))
       : 0;
 
-    // Ranking de películas mejor calificadas de la pagina
     const mejoresPeliculas = await resenas.aggregate([
       {
         $group: {
@@ -807,6 +854,30 @@ app.get("/api/estadisticas", verificarJWT, async (req, res) => {
       { $limit: 5 }
     ]).toArray();
 
+    const masResenadas = await resenas.aggregate([
+      {
+        $group: {
+          _id: "$pelicula",
+          cantidadResenas: { $sum: 1 },
+          promedio: { $avg: "$puntaje" }
+        }
+      },
+      { $sort: { cantidadResenas: -1, promedio: -1 } },
+      { $limit: 5 }
+    ]).toArray();
+
+    const distribucionSitio = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    todasLasResenas.forEach((r) => {
+      const p = Number(r.puntaje);
+      if (p >= 1 && p <= 5) distribucionSitio[p] += 1;
+    });
+
+    const distribucionUsuario = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    resenasUsuario.forEach((r) => {
+      const p = Number(r.puntaje);
+      if (p >= 1 && p <= 5) distribucionUsuario[p] += 1;
+    });
+
     res.json({
       totalPeliculasEnListas: idsPeliculasEnListas.size,
       totalListasUsuario: listasUsuario.length,
@@ -814,7 +885,10 @@ app.get("/api/estadisticas", verificarJWT, async (req, res) => {
       totalResenasSitio: todasLasResenas.length,
       promedioUsuario,
       promedioSitio,
-      mejoresPeliculas
+      mejoresPeliculas,
+      masResenadas,
+      distribucionSitio,
+      distribucionUsuario
     });
   } catch (error) {
     console.error("GET /api/estadisticas:", error.message);

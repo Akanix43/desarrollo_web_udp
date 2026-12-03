@@ -99,12 +99,12 @@
                             <h5 class="mb-0">Top 5 películas mejor calificadas en CritiFilms</h5>
                         </div>
                         <div class="card-body">
-                            <template x-if="stats.mejoresPeliculas.length === 0">
+                            <template x-if="!stats.mejoresPeliculas || stats.mejoresPeliculas.length === 0">
                                 <p class="text-muted mb-0">Todavía no hay reseñas registradas en el sitio.</p>
                             </template>
 
                             <ul class="list-group list-group-flush">
-                                <template x-for="(peli, index) in stats.mejoresPeliculas" :key="peli._id">
+                                <template x-for="(peli, index) in (stats.mejoresPeliculas || [])" :key="peli._id">
                                     <li class="list-group-item d-flex justify-content-between align-items-center px-0">
                                         <div>
                                             <span class="badge bg-primary me-2" x-text="'#' + (index + 1)"></span>
@@ -115,6 +115,73 @@
                                     </li>
                                 </template>
                             </ul>
+                        </div>
+                    </div>
+
+                    <!-- Ranking de las películas más reseñadas -->
+                    <div class="card text-dark mt-4">
+                        <div class="card-header bg-dark text-white">
+                            <h5 class="mb-0">Top 5 películas más reseñadas en CritiFilms</h5>
+                        </div>
+                        <div class="card-body">
+                            <template x-if="!stats.masResenadas || stats.masResenadas.length === 0">
+                                <p class="text-muted mb-0">Todavía no hay reseñas registradas en el sitio.</p>
+                            </template>
+
+                            <ul class="list-group list-group-flush">
+                                <template x-for="(peli, index) in (stats.masResenadas || [])" :key="peli._id">
+                                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                        <div>
+                                            <span class="badge bg-secondary me-2" x-text="'#' + (index + 1)"></span>
+                                            <strong x-text="peli._id"></strong>
+                                            <small class="text-muted ms-2" x-text="`(${Number(peli.promedio).toFixed(1)} ★)`"></small>
+                                        </div>
+                                        <span class="badge bg-primary fs-6" x-text="`${peli.cantidadResenas} reseña${peli.cantidadResenas === 1 ? '' : 's'}`"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Distribución de calificaciones (1 a 5 estrellas) -->
+                    <div class="card text-dark mt-4">
+                        <div class="card-header bg-dark text-white">
+                            <h5 class="mb-0">Distribución de calificaciones (1 a 5 estrellas)</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-4">
+                                <div class="col-12 col-md-6">
+                                    <h6 class="fw-bold mb-3">En todo CritiFilms (<span x-text="stats.totalResenasSitio">0</span> reseñas)</h6>
+                                    <template x-for="estrella in [5, 4, 3, 2, 1]" :key="'sitio-' + estrella">
+                                        <div class="d-flex align-items-center gap-2 mb-2">
+                                            <span class="fw-semibold" style="width: 38px;" x-text="estrella + ' ★'"></span>
+                                            <div class="progress flex-grow-1" style="height: 18px;">
+                                                <div
+                                                    class="progress-bar bg-warning text-dark fw-bold"
+                                                    :style="`width: ${stats.totalResenasSitio > 0 ? Math.round(((stats.distribucionSitio?.[estrella] || 0) / stats.totalResenasSitio) * 100) : 0}%`"
+                                                    x-text="(stats.distribucionSitio?.[estrella] || 0)"
+                                                ></div>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+
+                                <div class="col-12 col-md-6">
+                                    <h6 class="fw-bold mb-3">Tus calificaciones (<span x-text="stats.totalResenasUsuario">0</span> reseñas)</h6>
+                                    <template x-for="estrella in [5, 4, 3, 2, 1]" :key="'user-' + estrella">
+                                        <div class="d-flex align-items-center gap-2 mb-2">
+                                            <span class="fw-semibold" style="width: 38px;" x-text="estrella + ' ★'"></span>
+                                            <div class="progress flex-grow-1" style="height: 18px;">
+                                                <div
+                                                    class="progress-bar bg-primary fw-bold"
+                                                    :style="`width: ${stats.totalResenasUsuario > 0 ? Math.round(((stats.distribucionUsuario?.[estrella] || 0) / stats.totalResenasUsuario) * 100) : 0}%`"
+                                                    x-text="(stats.distribucionUsuario?.[estrella] || 0)"
+                                                ></div>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -139,12 +206,16 @@
                     totalResenasSitio: 0,
                     promedioUsuario: 0,
                     promedioSitio: 0,
-                    mejoresPeliculas: []
+                    mejoresPeliculas: [],
+                    masResenadas: [],
+                    distribucionSitio: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+                    distribucionUsuario: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }
                 },
 
                 cerrarSesion() {
                     localStorage.removeItem("token");
                     localStorage.removeItem("usuario");
+                    localStorage.removeItem("avatarUsuario");
                     this.token = "";
                     this.sesion = false;
                 },
