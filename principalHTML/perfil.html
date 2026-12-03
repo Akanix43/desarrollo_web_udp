@@ -15,7 +15,22 @@
         <a id="milogo" href="../index.html" class="text-white text-decoration-none fw-bold d-flex align-items-center gap-2"><img src="https://cdn.creativefabrica.com/2021/12/16/Movie-Camera-PNG-File-Cute-Clip-Art-Graphics-21814792-1.png" alt="Logo CritiFilms" style="height: 64px; width: auto; margin: -14px 0;">CritiFilms</a>
         <a href="../index.html" class="text-white text-decoration-none">Inicio</a>
         <a href="catalogo.html" class="text-white text-decoration-none">Catálogo</a>
-        <a href="perfil.html" class="text-white text-decoration-none fw-bold">Perfil</a>
+        <a
+            href="perfil.html"
+            @click.prevent="cambiarPestana('listas')"
+            class="text-white text-decoration-none"
+            :class="pestana === 'listas' ? 'fw-bold text-decoration-underline' : ''"
+        >
+            Mis Listas
+        </a>
+        <a
+            href="perfil.html?seccion=comunidad"
+            @click.prevent="cambiarPestana('comunidad')"
+            class="text-white text-decoration-none"
+            :class="pestana === 'comunidad' ? 'fw-bold text-decoration-underline' : ''"
+        >
+            Comunidad
+        </a>
         <a href="estadisticas.html" class="text-white text-decoration-none">Estadísticas</a>
     </nav>
 
@@ -24,7 +39,7 @@
         <template x-if="!sesion">
             <div class="mx-auto" style="max-width: 460px;">
                 <h2 class="text-center mb-2">Perfil de Usuario</h2>
-                <p class="text-center mb-4">¿Ya tienes una cuenta creada en CritiFilms?</p>
+                <p class="text-center mb-4">Inicia sesión o regístrate para acceder a tus listas y a la comunidad de CritiFilms</p>
 
                 <div class="btn-group w-100 mb-4" role="group" aria-label="¿Tienes cuenta?">
                     <button
@@ -107,158 +122,350 @@
             </div>
         </template>
 
-        <!-- VISTA 2: USUARIO AUTENTICADO (LISTAS PRIVADAS) -->
+        <!-- VISTA 2: USUARIO AUTENTICADO -->
         <template x-if="sesion">
             <div>
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-4 border-bottom">
                     <div>
-                        <h2 class="mb-1">Perfil de <span x-text="nombreUsuario"></span></h2>
-                        <p class="mb-0">Tus listas privadas de películas (solo tú puedes verlas y editarlas)</p>
+                        <h2 class="mb-1">
+                            <span x-text="pestana === 'comunidad' ? 'Comunidad y Perfiles' : 'Mis Listas Privadas'"></span>
+                            <small class="fs-6 opacity-75">· @<span x-text="nombreUsuario"></span></small>
+                        </h2>
+                        <p class="mb-0" x-text="pestana === 'comunidad' ? 'Busca otros usuarios, revisa sus reseñas y síguelos' : 'Administra tus listas privadas de películas (solo tú puedes verlas y editarlas)'"></p>
                     </div>
                     <button type="button" @click="cerrarSesion()" class="btn btn-danger fw-bold">
                         Cerrar sesión
                     </button>
                 </div>
 
-                <!-- Crear nueva lista -->
-                <div class="card mb-4">
-                    <div class="card-body">
-                        <h5 class="card-title text-dark">Crear nueva lista privada</h5>
-                        <form @submit.prevent="crearLista()" class="d-flex flex-column flex-sm-row gap-2">
-                            <input
-                                type="text"
-                                class="form-control"
-                                x-model="nuevaLista"
-                                maxlength="50"
-                                placeholder="Ej: Favoritas de ciencia ficción, Para ver el domingo..."
-                                required
-                            >
-                            <button type="submit" class="btn btn-primary fw-bold flex-shrink-0">
-                                + Crear lista
-                            </button>
-                        </form>
-                    </div>
-                </div>
-
                 <div x-show="mensajeError" x-text="mensajeError" class="alert alert-danger py-2"></div>
                 <div x-show="mensajeExito" x-text="mensajeExito" class="alert alert-success py-2"></div>
 
-                <!-- Mensaje si no hay listas -->
-                <template x-if="listas.length === 0">
-                    <p class="text-center py-4">Todavía no has creado ninguna lista privada.</p>
-                </template>
+                <!-- SECCIÓN A: MIS LISTAS PRIVADAS -->
+                <div x-show="pestana === 'listas'">
+                    <!-- Crear nueva lista -->
+                    <div class="card mb-4">
+                        <div class="card-body">
+                            <h5 class="card-title text-dark">Crear nueva lista privada</h5>
+                            <form @submit.prevent="crearLista()" class="d-flex flex-column flex-sm-row gap-2">
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    x-model="nuevaLista"
+                                    maxlength="50"
+                                    placeholder="Ej: Favoritas de ciencia ficción, Para ver el domingo..."
+                                    required
+                                >
+                                <button type="submit" class="btn btn-primary fw-bold flex-shrink-0">
+                                    + Crear lista
+                                </button>
+                            </form>
+                        </div>
+                    </div>
 
-                <!-- Tarjetas de listas privadas -->
-                <div class="row g-4">
-                    <template x-for="lista in listas" :key="lista._id">
-                        <div class="col-12 col-md-6">
-                            <div class="card h-100 text-dark">
-                                <div class="card-header d-flex justify-content-between align-items-center bg-dark text-white">
-                                    <strong x-text="lista.nombre"></strong>
-                                    <button
-                                        type="button"
-                                        @click="eliminarLista(lista._id)"
-                                        class="btn btn-sm btn-danger"
-                                    >
-                                        Eliminar lista
-                                    </button>
-                                </div>
+                    <!-- Mensaje si no hay listas -->
+                    <template x-if="listas.length === 0">
+                        <p class="text-center py-4">Todavía no has creado ninguna lista privada.</p>
+                    </template>
 
-                                <div class="card-body d-flex flex-column">
-                                    <!-- Buscador para añadir película del catálogo -->
-                                    <div class="mb-3">
-                                        <form @submit.prevent="agregarPrimeraCoincidencia(lista)">
-                                            <div class="input-group input-group-sm">
-                                                <input
-                                                    type="text"
-                                                    class="form-control"
-                                                    x-model="busquedaPorLista[lista._id]"
-                                                    placeholder="Buscar película por nombre..."
-                                                    autocomplete="off"
-                                                >
-                                                <button
-                                                    type="button"
-                                                    class="btn btn-outline-secondary"
-                                                    x-show="busquedaPorLista[lista._id]"
-                                                    @click="busquedaPorLista[lista._id] = ''"
-                                                    title="Limpiar búsqueda"
-                                                >
-                                                    ✕
-                                                </button>
-                                            </div>
-                                        </form>
+                    <!-- Tarjetas de listas privadas -->
+                    <div class="row g-4">
+                        <template x-for="lista in listas" :key="lista._id">
+                            <div class="col-12 col-md-6">
+                                <div class="card h-100 text-dark">
+                                    <div class="card-header d-flex justify-content-between align-items-center bg-dark text-white">
+                                        <strong x-text="lista.nombre"></strong>
+                                        <button
+                                            type="button"
+                                            @click="eliminarLista(lista._id)"
+                                            class="btn btn-sm btn-danger"
+                                        >
+                                            Eliminar lista
+                                        </button>
+                                    </div>
 
-                                        <!-- Resultados filtrados en tiempo real -->
-                                        <template x-if="(busquedaPorLista[lista._id] || '').trim().length > 0">
-                                            <div class="list-group mt-1 shadow-sm" style="max-height: 210px; overflow-y: auto;">
-                                                <template x-for="p in peliculasFiltradas(lista)" :key="p.id">
-                                                    <div class="list-group-item d-flex justify-content-between align-items-center py-1 px-2 gap-2">
-                                                        <div class="d-flex align-items-center gap-2 overflow-hidden">
-                                                            <img
-                                                                :src="p.poster"
-                                                                :alt="p.titulo"
-                                                                style="width: 26px; height: 38px; object-fit: cover; border-radius: 3px; flex-shrink: 0;"
-                                                            >
-                                                            <div class="text-truncate">
-                                                                <span class="small fw-semibold" x-text="p.titulo"></span>
-                                                                <span class="text-muted small" x-text="` (${p.anio})`"></span>
+                                    <div class="card-body d-flex flex-column">
+                                        <!-- Buscador para añadir película del catálogo -->
+                                        <div class="mb-3">
+                                            <form @submit.prevent="agregarPrimeraCoincidencia(lista)">
+                                                <div class="input-group input-group-sm">
+                                                    <input
+                                                        type="text"
+                                                        class="form-control"
+                                                        x-model="busquedaPorLista[lista._id]"
+                                                        placeholder="Buscar película por nombre..."
+                                                        autocomplete="off"
+                                                    >
+                                                    <button
+                                                        type="button"
+                                                        class="btn btn-outline-secondary"
+                                                        x-show="busquedaPorLista[lista._id]"
+                                                        @click="busquedaPorLista[lista._id] = ''"
+                                                        title="Limpiar búsqueda"
+                                                    >
+                                                        ✕
+                                                    </button>
+                                                </div>
+                                            </form>
+
+                                            <!-- Resultados filtrados en tiempo real -->
+                                            <template x-if="(busquedaPorLista[lista._id] || '').trim().length > 0">
+                                                <div class="list-group mt-1 shadow-sm" style="max-height: 210px; overflow-y: auto;">
+                                                    <template x-for="p in peliculasFiltradas(lista)" :key="p.id">
+                                                        <div class="list-group-item d-flex justify-content-between align-items-center py-1 px-2 gap-2">
+                                                            <div class="d-flex align-items-center gap-2 overflow-hidden">
+                                                                <img
+                                                                    :src="p.poster"
+                                                                    :alt="p.titulo"
+                                                                    style="width: 26px; height: 38px; object-fit: cover; border-radius: 3px; flex-shrink: 0;"
+                                                                >
+                                                                <div class="text-truncate">
+                                                                    <span class="small fw-semibold" x-text="p.titulo"></span>
+                                                                    <span class="text-muted small" x-text="` (${p.anio})`"></span>
+                                                                </div>
                                                             </div>
+
+                                                            <template x-if="!estaEnLista(lista, p.id)">
+                                                                <button
+                                                                    type="button"
+                                                                    @click="agregarPelicula(lista._id, p.titulo)"
+                                                                    class="btn btn-sm btn-success py-0 px-2 flex-shrink-0 fw-bold"
+                                                                >
+                                                                    + Añadir
+                                                                </button>
+                                                            </template>
+
+                                                            <template x-if="estaEnLista(lista, p.id)">
+                                                                <span class="badge bg-secondary flex-shrink-0">Agregada</span>
+                                                            </template>
                                                         </div>
+                                                    </template>
 
-                                                        <template x-if="!estaEnLista(lista, p.id)">
-                                                            <button
-                                                                type="button"
-                                                                @click="agregarPelicula(lista._id, p.titulo)"
-                                                                class="btn btn-sm btn-success py-0 px-2 flex-shrink-0 fw-bold"
-                                                            >
-                                                                + Añadir
-                                                            </button>
-                                                        </template>
+                                                    <template x-if="peliculasFiltradas(lista).length === 0">
+                                                        <div class="list-group-item text-muted small py-2">
+                                                            No se encontraron películas con ese nombre.
+                                                        </div>
+                                                    </template>
+                                                </div>
+                                            </template>
+                                        </div>
 
-                                                        <template x-if="estaEnLista(lista, p.id)">
-                                                            <span class="badge bg-secondary flex-shrink-0">Agregada</span>
-                                                        </template>
+                                        <template x-if="!lista.peliculas || lista.peliculas.length === 0">
+                                            <p class="text-muted small my-2">Esta lista aún no tiene películas.</p>
+                                        </template>
+
+                                        <ul class="list-group list-group-flush">
+                                            <template x-for="p in lista.peliculas" :key="p.id">
+                                                <li class="list-group-item d-flex justify-content-between align-items-center px-0 gap-2">
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        <img
+                                                            :src="p.poster"
+                                                            :alt="p.titulo"
+                                                            style="width: 34px; height: 50px; object-fit: cover; border-radius: 4px;"
+                                                        >
+                                                        <a :href="p.pagina" class="text-decoration-none fw-semibold" x-text="p.titulo"></a>
                                                     </div>
-                                                </template>
+                                                    <button
+                                                        type="button"
+                                                        @click="quitarPelicula(lista._id, p.id)"
+                                                        class="btn btn-sm btn-outline-danger py-0 px-2"
+                                                    >
+                                                        Quitar
+                                                    </button>
+                                                </li>
+                                            </template>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
 
-                                                <template x-if="peliculasFiltradas(lista).length === 0">
-                                                    <div class="list-group-item text-muted small py-2">
-                                                        No se encontraron películas con ese nombre.
+                <!-- SECCIÓN B: COMUNIDAD Y PERFILES DE OTROS USUARIOS -->
+                <div x-show="pestana === 'comunidad'">
+                    <div class="row g-4">
+                        <!-- Columna Izquierda: Buscador y Resultados de Usuarios -->
+                        <div class="col-12 col-lg-5">
+                            <div class="card text-dark">
+                                <div class="card-header bg-dark text-white fw-bold">
+                                    Explorar usuarios
+                                </div>
+                                <div class="card-body d-block">
+                                    <form @submit.prevent="buscarUsuarios()" class="mb-3 w-100">
+                                        <div class="input-group">
+                                            <input
+                                                type="text"
+                                                class="form-control"
+                                                x-model="busquedaUsuario"
+                                                @input.debounce.300ms="buscarUsuarios()"
+                                                placeholder="Buscar por nombre de usuario..."
+                                                autocomplete="off"
+                                            >
+                                            <button type="submit" class="btn btn-primary fw-bold">
+                                                Buscar
+                                            </button>
+                                        </div>
+                                    </form>
+
+                                    <p x-show="cargandoUsuarios" class="text-muted small">Buscando usuarios...</p>
+
+                                    <template x-if="!cargandoUsuarios && busquedaUsuario.trim().length === 0">
+                                        <p class="text-muted small mb-0">Escribe el nombre de un usuario para buscarlo.</p>
+                                    </template>
+
+                                    <template x-if="!cargandoUsuarios && busquedaUsuario.trim().length > 0 && usuariosComunidad.length === 0">
+                                        <p class="text-muted small mb-0">No se encontraron usuarios con ese nombre.</p>
+                                    </template>
+
+                                    <div class="list-group" style="max-height: 440px; overflow-y: auto;">
+                                        <template x-for="u in usuariosComunidad" :key="u.usuario">
+                                            <div
+                                                class="list-group-item d-flex justify-content-between align-items-center gap-2"
+                                                :class="perfilSeleccionado && perfilSeleccionado.usuario === u.usuario ? 'border-primary bg-light' : ''"
+                                            >
+                                                <div class="overflow-hidden">
+                                                    <div class="fw-bold text-truncate">
+                                                        <span x-text="u.usuario"></span>
+                                                        <span x-show="u.esMio" class="badge bg-info text-dark ms-1">Tú</span>
                                                     </div>
-                                                </template>
+                                                    <small class="text-muted">
+                                                        <span x-text="u.totalSeguidores"></span>
+                                                        <span x-text="u.totalSeguidores === 1 ? 'seguidor' : 'seguidores'"></span>
+                                                    </small>
+                                                </div>
+
+                                                <div class="d-flex gap-1 flex-shrink-0">
+                                                    <button
+                                                        type="button"
+                                                        class="btn btn-sm btn-outline-primary"
+                                                        @click="verPerfilUsuario(u.usuario)"
+                                                    >
+                                                        Ver perfil
+                                                    </button>
+                                                    <template x-if="!u.esMio">
+                                                        <button
+                                                            type="button"
+                                                            class="btn btn-sm"
+                                                            :class="u.loSigo ? 'btn-secondary' : 'btn-success'"
+                                                            @click="alternarSeguir(u.usuario)"
+                                                        >
+                                                            <span x-text="u.loSigo ? 'Siguiendo' : 'Seguir'"></span>
+                                                        </button>
+                                                    </template>
+                                                </div>
                                             </div>
                                         </template>
                                     </div>
-
-                                    <template x-if="!lista.peliculas || lista.peliculas.length === 0">
-                                        <p class="text-muted small my-2">Esta lista aún no tiene películas.</p>
-                                    </template>
-
-                                    <ul class="list-group list-group-flush">
-                                        <template x-for="p in lista.peliculas" :key="p.id">
-                                            <li class="list-group-item d-flex justify-content-between align-items-center px-0 gap-2">
-                                                <div class="d-flex align-items-center gap-2">
-                                                    <img
-                                                        :src="p.poster"
-                                                        :alt="p.titulo"
-                                                        style="width: 34px; height: 50px; object-fit: cover; border-radius: 4px;"
-                                                    >
-                                                    <a :href="p.pagina" class="text-decoration-none fw-semibold" x-text="p.titulo"></a>
-                                                </div>
-                                                <button
-                                                    type="button"
-                                                    @click="quitarPelicula(lista._id, p.id)"
-                                                    class="btn btn-sm btn-outline-danger py-0 px-2"
-                                                >
-                                                    Quitar
-                                                </button>
-                                            </li>
-                                        </template>
-                                    </ul>
                                 </div>
                             </div>
                         </div>
-                    </template>
+
+                        <!-- Columna Derecha: Ficha Pública del Usuario Seleccionado -->
+                        <div class="col-12 col-lg-7">
+                            <template x-if="cargandoPerfilExterno">
+                                <div class="card text-dark">
+                                    <div class="card-body d-block text-center py-5">
+                                        <p class="mb-0">Cargando perfil del usuario...</p>
+                                    </div>
+                                </div>
+                            </template>
+
+                            <template x-if="!cargandoPerfilExterno && !perfilSeleccionado">
+                                <div class="card text-dark">
+                                    <div class="card-body d-block text-center py-5">
+                                        <h5 class="mb-2">Selecciona un usuario</h5>
+                                        <p class="text-muted mb-0">Haz clic en <strong>Ver perfil</strong> sobre cualquier miembro de la comunidad para revisar sus reseñas, calificaciones y listas.</p>
+                                    </div>
+                                </div>
+                            </template>
+
+                            <template x-if="!cargandoPerfilExterno && perfilSeleccionado">
+                                <div class="card text-dark">
+                                    <div class="card-header bg-dark text-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                        <div>
+                                            <h5 class="mb-0">
+                                                @<span x-text="perfilSeleccionado.usuario"></span>
+                                            </h5>
+                                            <small class="text-light opacity-75">
+                                                <span x-text="perfilSeleccionado.totalSeguidores"></span>
+                                                <span x-text="perfilSeleccionado.totalSeguidores === 1 ? 'seguidor' : 'seguidores'"></span> ·
+                                                <span x-text="perfilSeleccionado.totalSeguidos"></span> seguidos
+                                            </small>
+                                        </div>
+
+                                        <template x-if="!perfilSeleccionado.esMio">
+                                            <button
+                                                type="button"
+                                                class="btn btn-sm fw-bold"
+                                                :class="perfilSeleccionado.loSigo ? 'btn-outline-light' : 'btn-success'"
+                                                @click="alternarSeguir(perfilSeleccionado.usuario)"
+                                            >
+                                                <span x-text="perfilSeleccionado.loSigo ? '✓ Siguiendo' : '+ Seguir usuario'"></span>
+                                            </button>
+                                        </template>
+                                    </div>
+
+                                    <div class="card-body d-block">
+                                        <!-- Reseñas del usuario -->
+                                        <h6 class="fw-bold border-bottom pb-2 mb-3">
+                                            Reseñas publicadas (<span x-text="perfilSeleccionado.resenas.length"></span>)
+                                        </h6>
+
+                                        <template x-if="perfilSeleccionado.resenas.length === 0">
+                                            <p class="text-muted small">Este usuario aún no ha publicado reseñas.</p>
+                                        </template>
+
+                                        <div class="d-flex flex-column gap-2 mb-4" style="max-height: 280px; overflow-y: auto;">
+                                            <template x-for="r in perfilSeleccionado.resenas" :key="r._id">
+                                                <div class="border rounded p-2 bg-light">
+                                                    <div class="d-flex justify-content-between align-items-center">
+                                                        <strong x-text="r.pelicula"></strong>
+                                                        <span class="text-warning fw-bold" x-text="'★'.repeat(r.puntaje) + '☆'.repeat(5 - r.puntaje)"></span>
+                                                    </div>
+                                                    <p class="mb-1 small" x-text="r.comentario"></p>
+                                                    <small class="text-muted">
+                                                        ❤️ <span x-text="r.likes"></span>
+                                                    </small>
+                                                </div>
+                                            </template>
+                                        </div>
+
+                                        <!-- Listas del usuario -->
+                                        <h6 class="fw-bold border-bottom pb-2 mb-3">
+                                            Listas creadas (<span x-text="perfilSeleccionado.listas.length"></span>)
+                                        </h6>
+
+                                        <template x-if="perfilSeleccionado.listas.length === 0">
+                                            <p class="text-muted small mb-0">Este usuario aún no tiene listas creadas.</p>
+                                        </template>
+
+                                        <div class="d-flex flex-column gap-2">
+                                            <template x-for="l in perfilSeleccionado.listas" :key="l._id">
+                                                <div class="border rounded p-2">
+                                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                                        <strong x-text="l.nombre"></strong>
+                                                        <span class="badge bg-secondary" x-text="`${l.peliculas.length} pelis`"></span>
+                                                    </div>
+                                                    <template x-if="l.peliculas.length > 0">
+                                                        <div class="d-flex flex-wrap gap-1 mt-1">
+                                                            <template x-for="p in l.peliculas" :key="p.id">
+                                                                <a
+                                                                    :href="p.pagina"
+                                                                    class="badge bg-primary text-decoration-none"
+                                                                    x-text="p.titulo"
+                                                                ></a>
+                                                            </template>
+                                                        </div>
+                                                    </template>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
                 </div>
             </div>
         </template>
@@ -267,17 +474,25 @@
     <script>
         function perfilApp() {
             const API_URL = "/api";
+            const params = new URLSearchParams(window.location.search);
+            const seccionInicial = params.get("seccion") === "comunidad" ? "comunidad" : "listas";
 
             return {
                 sesion: !!localStorage.getItem("token"),
                 nombreUsuario: localStorage.getItem("usuario") || "Usuario",
                 modo: "login",
+                pestana: seccionInicial,
                 formLogin: { usuario: "", clave: "" },
                 formRegistro: { usuario: "", clave: "" },
                 catalogoPeliculas: [],
                 listas: [],
                 nuevaLista: "",
                 busquedaPorLista: {},
+                busquedaUsuario: "",
+                usuariosComunidad: [],
+                cargandoUsuarios: false,
+                perfilSeleccionado: null,
+                cargandoPerfilExterno: false,
                 mensajeError: "",
                 mensajeExito: "",
 
@@ -292,6 +507,17 @@
                     this.modo = nuevoModo;
                     this.mensajeError = "";
                     this.mensajeExito = "";
+                },
+
+                async cambiarPestana(nuevaPestana) {
+                    this.pestana = nuevaPestana;
+                    this.mensajeError = "";
+                    this.mensajeExito = "";
+
+                    const nuevaUrl = nuevaPestana === "comunidad"
+                        ? "perfil.html?seccion=comunidad"
+                        : "perfil.html";
+                    window.history.replaceState({}, "", nuevaUrl);
                 },
 
                 async cargarCatalogo() {
@@ -380,8 +606,16 @@
                     localStorage.removeItem("usuario");
                     this.sesion = false;
                     this.listas = [];
+                    this.busquedaUsuario = "";
+                    this.usuariosComunidad = [];
+                    this.perfilSeleccionado = null;
                     this.mensajeError = "";
                     this.mensajeExito = "";
+                },
+
+                sesionExpirada() {
+                    this.cerrarSesion();
+                    this.mensajeError = "Tu sesión ha expirado. Vuelve a iniciar sesión.";
                 },
 
                 headersAuth() {
@@ -397,7 +631,7 @@
                             headers: this.headersAuth()
                         });
                         if (res.status === 401 || res.status === 403) {
-                            this.cerrarSesion();
+                            this.sesionExpirada();
                             return;
                         }
                         if (res.ok) {
@@ -480,6 +714,85 @@
                         }
                     } catch (err) {
                         this.mensajeError = "No se pudo eliminar la lista.";
+                    }
+                },
+
+                async buscarUsuarios() {
+                    const termino = this.busquedaUsuario.trim();
+                    this.mensajeError = "";
+
+                    if (!termino) {
+                        this.usuariosComunidad = [];
+                        this.cargandoUsuarios = false;
+                        return;
+                    }
+
+                    this.cargandoUsuarios = true;
+                    try {
+                        const query = encodeURIComponent(termino);
+                        const res = await fetch(`${API_URL}/usuarios?q=${query}`, {
+                            headers: this.headersAuth()
+                        });
+                        if (res.status === 401 || res.status === 403) {
+                            this.sesionExpirada();
+                            return;
+                        }
+                        if (!res.ok) throw new Error("No se pudieron cargar los usuarios.");
+                        this.usuariosComunidad = await res.json();
+                    } catch (err) {
+                        this.mensajeError = err.message;
+                    } finally {
+                        this.cargandoUsuarios = false;
+                    }
+                },
+
+                async verPerfilUsuario(username) {
+                    this.cargandoPerfilExterno = true;
+                    this.mensajeError = "";
+                    try {
+                        const res = await fetch(`${API_URL}/usuarios/${encodeURIComponent(username)}`, {
+                            headers: this.headersAuth()
+                        });
+                        if (res.status === 401 || res.status === 403) {
+                            this.sesionExpirada();
+                            return;
+                        }
+                        const data = await res.json();
+                        if (!res.ok) throw new Error(data.mensaje || "No se pudo cargar el perfil.");
+                        this.perfilSeleccionado = data;
+                    } catch (err) {
+                        this.mensajeError = err.message;
+                    } finally {
+                        this.cargandoPerfilExterno = false;
+                    }
+                },
+
+                async alternarSeguir(username) {
+                    this.mensajeError = "";
+                    try {
+                        const res = await fetch(`${API_URL}/usuarios/${encodeURIComponent(username)}/seguir`, {
+                            method: "POST",
+                            headers: this.headersAuth()
+                        });
+                        if (res.status === 401 || res.status === 403) {
+                            this.sesionExpirada();
+                            return;
+                        }
+                        const data = await res.json();
+                        if (!res.ok) throw new Error(data.mensaje || "No se pudo actualizar el seguimiento.");
+
+                        this.usuariosComunidad = this.usuariosComunidad.map((u) =>
+                            u.usuario === username
+                                ? { ...u, loSigo: data.siguiendo, totalSeguidores: data.totalSeguidores }
+                                : u
+                        );
+
+                        if (this.perfilSeleccionado && this.perfilSeleccionado.usuario === username) {
+                            this.perfilSeleccionado.loSigo = data.siguiendo;
+                            this.perfilSeleccionado.totalSeguidores = data.totalSeguidores;
+                        }
+                    } catch (err) {
+                        this.mensajeError = err.message;
                     }
                 }
             };

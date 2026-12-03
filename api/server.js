@@ -162,6 +162,145 @@ app.get("/api/perfil", verificarJWT, async (req, res) => {
   }
 });
 
+app.get("/api/usuarios", verificarJWT, async (req, res) => {
+  try {
+    const q = String(req.query.q || "").trim();
+    const filtro = { activo: true };
+
+    if (q) {
+      const escapado = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      filtro.usuarioNormalizado = { $regex: escapado, $options: "i" };
+    }
+
+    const encontrados = await usuarios
+      .find(filtro, {
+        projection: {
+          usuario: 1,
+          creadoEn: 1,
+          seguidores: 1,
+          seguidos: 1,
+          _id: 0
+        }
+      })
+      .sort({ creadoEn: -1 })
+      .limit(20)
+      .toArray();
+
+    const resultado = encontrados.map((u) => ({
+      usuario: u.usuario,
+      creadoEn: u.creadoEn,
+      totalSeguidores: Array.isArray(u.seguidores) ? u.seguidores.length : 0,
+      loSigo: Array.isArray(u.seguidores) && u.seguidores.includes(req.usuario.id),
+      esMio: u.usuario.toLowerCase() === req.usuario.usuario.toLowerCase()
+    }));
+
+    res.json(resultado);
+  } catch (error) {
+    console.error("GET /api/usuarios:", error.message);
+    res.status(500).json({ mensaje: "No se pudieron buscar los usuarios." });
+  }
+});
+
+app.get("/api/usuarios/:usuario", verificarJWT, async (req, res) => {
+  try {
+    const usuarioNormalizado = String(req.params.usuario || "").trim().toLowerCase();
+    if (!usuarioNormalizado) {
+      return res.status(400).json({ mensaje: "Indica un nombre de usuario." });
+    }
+
+    const persona = await usuarios.findOne(
+      { usuarioNormalizado, activo: true },
+      { projection: { claveHash: 0, usuarioNormalizado: 0 } }
+    );
+
+    if (!persona) {
+      return res.status(404).json({ mensaje: "Usuario no encontrado." });
+    }
+
+    const usuarioIdObjetivo = persona._id.toString();
+
+    const [resenasUsuario, listasUsuario] = await Promise.all([
+      resenas
+        .find({ usuarioId: usuarioIdObjetivo })
+        .sort({ creadoEn: -1 })
+        .toArray(),
+      listas
+        .find({ usuarioId: usuarioIdObjetivo })
+        .sort({ creadoEn: -1 })
+        .toArray()
+    ]);
+
+    const resenasPublicas = resenasUsuario.map((r) => ({
+      _id: r._id,
+      pelicula: r.pelicula,
+      puntaje: r.puntaje,
+      comentario: r.comentario,
+      creadoEn: r.creadoEn,
+      likes: Array.isArray(r.likes) ? r.likes.length : 0
+    }));
+
+    const listasPublicas = listasUsuario.map((l) => ({
+      _id: l._id,
+      nombre: l.nombre,
+      peliculas: Array.isArray(l.peliculas) ? l.peliculas : [],
+      creadoEn: l.creadoEn
+    }));
+
+    res.json({
+      usuario: persona.usuario,
+      creadoEn: persona.creadoEn,
+      esMio: usuarioIdObjetivo === req.usuario.id,
+      totalSeguidores: Array.isArray(persona.seguidores) ? persona.seguidores.length : 0,
+      totalSeguidos: Array.isArray(persona.seguidos) ? persona.seguidos.length : 0,
+      loSigo: Array.isArray(persona.seguidores) && persona.seguidores.includes(req.usuario.id),
+      resenas: resenasPublicas,
+      listas: listasPublicas
+    });
+  } catch (error) {
+    console.error("GET /api/usuarios/:usuario:", error.message);
+    res.status(500).json({ mensaje: "No se pudo cargar el perfil del usuario." });
+  }
+});
+
+app.post("/api/usuarios/:usuario/seguir", verificarJWT, async (req, res) => {
+  try {
+    const usuarioNormalizado = String(req.params.usuario || "").trim().toLowerCase();
+    const objetivo = await usuarios.findOne({ usuarioNormalizado, activo: true });
+
+    if (!objetivo) {
+      return res.status(404).json({ mensaje: "Usuario no encontrado." });
+    }
+
+    const objetivoId = objetivo._id.toString();
+    if (objetivoId === req.usuario.id) {
+      return res.status(400).json({ mensaje: "No puedes seguirte a ti mismo." });
+    }
+
+    const yaLoSigo =
+      Array.isArray(objetivo.seguidores) && objetivo.seguidores.includes(req.usuario.id);
+
+    if (yaLoSigo) {
+      await Promise.all([
+        usuarios.updateOne({ _id: objetivo._id }, { $pull: { seguidores: req.usuario.id } }),
+        usuarios.updateOne({ _id: new ObjectId(req.usuario.id) }, { $pull: { seguidos: objetivoId } })
+      ]);
+    } else {
+      await Promise.all([
+        usuarios.updateOne({ _id: objetivo._id }, { $addToSet: { seguidores: req.usuario.id } }),
+        usuarios.updateOne({ _id: new ObjectId(req.usuario.id) }, { $addToSet: { seguidos: objetivoId } })
+      ]);
+    }
+
+    const actualizado = await usuarios.findOne({ _id: objetivo._id });
+    res.json({
+      siguiendo: !yaLoSigo,
+      totalSeguidores: Array.isArray(actualizado.seguidores) ? actualizado.seguidores.length : 0
+    });
+  } catch (error) {
+    console.error("POST /api/usuarios/:usuario/seguir:", error.message);
+    res.status(500).json({ mensaje: "No se pudo actualizar el seguimiento." });
+  }
+});
 
 app.get("/api/resenas", verificarJWT, async (req, res) => {
   try {

@@ -98,6 +98,12 @@
         </div>
     </main>
 
+    
+
+
+
+
+
     <script>
         function estadisticasApp() {
             const API_URL = "/api";
@@ -117,9 +123,16 @@
                     mejoresPeliculas: []
                 },
 
-                cerrarSesion() {
+                cerrarSesion(mensaje = "") {
                     localStorage.removeItem("token");
                     localStorage.removeItem("usuario");
+                    if (mensaje) {
+                        this.mensajeError = mensaje;
+                        setTimeout(() => {
+                            window.location.href = "perfil.html";
+                        }, 2500);
+                        return;
+                    }
                     window.location.href = "perfil.html";
                 },
 
@@ -137,7 +150,7 @@
                         });
 
                         if (res.status === 401 || res.status === 403) {
-                            this.cerrarSesion();
+                            this.cerrarSesion("Tu sesión venció. Redirigiendo para volver a iniciar sesión...");
                             return;
                         }
 
