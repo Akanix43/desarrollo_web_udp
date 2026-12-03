@@ -7,9 +7,9 @@ function comentarioForm() {
     puntaje: 0,
     estado: "",
     mensajeError: "",
-    cargando: false, // true mientras se piden las reseñas al servidor
-    resenas: [], // reseñas de ESTA película, vienen del servidor (no se guardan en localStorage)
-    editandoId: null, // si tiene valor, el formulario está editando esa reseña
+    cargando: false,
+    resenas: [],
+    editandoId: null,
 
     get estaAutenticado() {
       return Boolean(localStorage.getItem("token"));
@@ -29,13 +29,12 @@ function comentarioForm() {
       return (suma / this.totalVotosPelicula).toFixed(1);
     },
 
-    // El servidor marca con propia:true las reseñas del usuario del token
     esPropietario(item) {
       return this.estaAutenticado && item.propia === true;
     },
-    // true si el usuario ya publicó su única reseña de esta película
+
     get yaPublicoResena() {
-      return this.resenas.some((item) => item.propia === true);
+      return this.estaAutenticado && this.resenas.some((item) => item.propia === true);
     },
 
     formatearFecha(valor) {
@@ -43,8 +42,13 @@ function comentarioForm() {
       return new Date(valor).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" });
     },
 
-        async alternarLike(item) {
-      if (!this.estaAutenticado || !item._id || item.propia) return;
+    async alternarLike(item) {
+      if (!this.estaAutenticado) {
+        this.estado = "error";
+        this.mensajeError = "Inicia sesión para dar like a las reseñas.";
+        return;
+      }
+      if (!item._id || item.propia) return;
 
       try {
         const res = await fetch(`${API_BASE}/resenas/${item._id}/like`, {
@@ -61,7 +65,6 @@ function comentarioForm() {
           return;
         }
 
-        // Se vuelve a pedir la lista: el servidor la devuelve ya ordenada por likes
         await this.cargarResenas();
         this.estado = "";
         this.mensajeError = "";
@@ -72,19 +75,21 @@ function comentarioForm() {
     },
 
     cabeceras() {
-      return {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${localStorage.getItem("token")}`
-      };
+      const headers = { "Content-Type": "application/json" };
+      const token = localStorage.getItem("token");
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+      return headers;
     },
 
-    // Si el token venció o es inválido, se limpia la sesión
-    sesionExpirada() {
+    async sesionExpirada() {
       localStorage.removeItem("token");
       localStorage.removeItem("usuario");
-      this.resenas = [];
+      this.editandoId = null;
       this.estado = "error";
       this.mensajeError = "Tu sesión expiró. Vuelve a iniciar sesión.";
+      await this.cargarResenas();
     },
 
     async init() {
@@ -92,18 +97,23 @@ function comentarioForm() {
     },
 
     async cargarResenas() {
-      if (!this.estaAutenticado) {
-        this.resenas = [];
-        return;
-      }
-
+      const teniaSesion = this.estaAutenticado;
       this.cargando = true;
       try {
+        const headers = {};
+        const token = localStorage.getItem("token");
+        if (token) {
+          headers.Authorization = `Bearer ${token}`;
+        }
+
         const res = await fetch(`${API_BASE}/resenas/${encodeURIComponent(this.pelicula)}`, {
-          headers: this.cabeceras()
+          headers
         });
 
-        if (res.status === 401) return this.sesionExpirada();
+        if (res.status === 401 && teniaSesion) {
+          await this.sesionExpirada();
+          return;
+        }
         if (!res.ok) throw new Error("respuesta no válida");
 
         this.resenas = await res.json();
@@ -116,6 +126,7 @@ function comentarioForm() {
     },
 
     editarComentario(item) {
+      if (!this.estaAutenticado) return;
       this.editandoId = item._id;
       this.comentario = item.comentario;
       this.puntaje = Number(item.puntaje);
@@ -172,7 +183,6 @@ function comentarioForm() {
         return;
       }
 
-      // Se vuelve a pedir la lista para mostrar exactamente lo que quedó guardado
       await this.cargarResenas();
 
       this.editandoId = null;

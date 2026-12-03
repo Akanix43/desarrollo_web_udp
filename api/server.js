@@ -76,6 +76,23 @@ function verificarJWT(req, res, next) {
   }
 }
 
+function obtenerUsuarioOpcional(req) {
+  const cabecera = req.headers.authorization || "";
+  const [esquema, token] = cabecera.split(" ");
+  if (esquema !== "Bearer" || !token) return null;
+
+  try {
+    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    return {
+      id: payload.sub,
+      usuario: payload.usuario,
+      rol: payload.rol === "admin" ? "admin" : "usuario"
+    };
+  } catch (error) {
+    return null;
+  }
+}
+
 function verificarAdmin(req, res, next) {
   if (req.usuario?.rol !== "admin") {
     return res.status(403).json({
@@ -84,8 +101,6 @@ function verificarAdmin(req, res, next) {
   }
   next();
 }
-
-// --- RUTAS PÚBLICAS ---
 
 app.post("/api/registro", async (req, res) => {
   try {
@@ -222,7 +237,43 @@ app.get("/api/carrusel", async (req, res) => {
   }
 });
 
-// --- RUTAS INTERNAS PROTEGIDAS CON JWT ---
+app.get("/api/resenas/:pelicula", async (req, res) => {
+  try {
+    const pelicula = String(req.params.pelicula || "").trim();
+    if (!pelicula) {
+      return res.status(400).json({ mensaje: "Indica la película." });
+    }
+
+    const usuarioActual = obtenerUsuarioOpcional(req);
+    const usuarioIdActual = usuarioActual?.id || null;
+
+    const lista = await resenas
+      .find({ pelicula })
+      .sort({ creadoEn: -1 })
+      .toArray();
+
+    const resultado = lista.map((r) => ({
+      _id: r._id,
+      usuario: r.usuario,
+      puntaje: r.puntaje,
+      comentario: r.comentario,
+      creadoEn: r.creadoEn,
+      editadoEn: r.editadoEn || null,
+      propia: Boolean(usuarioIdActual && r.usuarioId === usuarioIdActual),
+      likes: Array.isArray(r.likes) ? r.likes.length : 0,
+      meGusta: Boolean(usuarioIdActual && Array.isArray(r.likes) && r.likes.includes(usuarioIdActual))
+    }));
+
+    resultado.sort(
+      (a, b) => b.likes - a.likes || new Date(b.creadoEn) - new Date(a.creadoEn)
+    );
+
+    res.json(resultado);
+  } catch (error) {
+    console.error("GET /api/resenas/:pelicula:", error.message);
+    res.status(500).json({ mensaje: "No se pudieron cargar las reseñas." });
+  }
+});
 
 app.get("/api/perfil", verificarJWT, async (req, res) => {
   try {
@@ -551,40 +602,6 @@ app.get("/api/resenas", verificarJWT, async (req, res) => {
   }
 });
 
-app.get("/api/resenas/:pelicula", verificarJWT, async (req, res) => {
-  try {
-    const pelicula = String(req.params.pelicula || "").trim();
-    if (!pelicula) {
-      return res.status(400).json({ mensaje: "Indica la película." });
-    }
-    const lista = await resenas
-      .find({ pelicula })
-      .sort({ creadoEn: -1 })
-      .toArray();
-
-    const resultado = lista.map((r) => ({
-      _id: r._id,
-      usuario: r.usuario,
-      puntaje: r.puntaje,
-      comentario: r.comentario,
-      creadoEn: r.creadoEn,
-      editadoEn: r.editadoEn || null,
-      propia: r.usuarioId === req.usuario.id,
-      likes: Array.isArray(r.likes) ? r.likes.length : 0,
-      meGusta: Array.isArray(r.likes) && r.likes.includes(req.usuario.id)
-    }));
-
-    resultado.sort(
-      (a, b) => b.likes - a.likes || new Date(b.creadoEn) - new Date(a.creadoEn)
-    );
-
-    res.json(resultado);
-  } catch (error) {
-    console.error("GET /api/resenas/:pelicula:", error.message);
-    res.status(500).json({ mensaje: "No se pudieron cargar las reseñas." });
-  }
-});
-
 app.post("/api/resenas", verificarJWT, async (req, res) => {
   try {
     const pelicula = String(req.body?.pelicula || "").trim();
@@ -720,8 +737,6 @@ app.delete("/api/resenas/:id", verificarJWT, async (req, res) => {
   }
 });
 
-// --- RUTA DE MODERACIÓN ADMINISTRATIVA ---
-
 app.delete("/api/admin/resenas/:id", verificarJWT, verificarAdmin, async (req, res) => {
   try {
     const { id } = req.params;
@@ -740,8 +755,6 @@ app.delete("/api/admin/resenas/:id", verificarJWT, verificarAdmin, async (req, r
     res.status(500).json({ mensaje: "No se pudo eliminar la reseña." });
   }
 });
-
-// --- RUTAS DE LISTAS PRIVADAS (PROTEGIDAS CON JWT) ---
 
 app.get("/api/listas", verificarJWT, async (req, res) => {
   try {
@@ -887,8 +900,6 @@ app.delete("/api/listas/:id", verificarJWT, async (req, res) => {
     res.status(500).json({ mensaje: "No se pudo eliminar la lista." });
   }
 });
-
-// --- RUTA DE ESTADÍSTICAS (PROTEGIDA CON JWT) ---
 
 app.get("/api/estadisticas", verificarJWT, async (req, res) => {
   try {
