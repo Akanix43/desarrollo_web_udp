@@ -796,12 +796,14 @@
                         if (!res.ok) return;
                         const data = await res.json();
                         const p = data.perfil || data;
+                        const avatarFinal = p.avatar || AVATAR_POR_DEFECTO;
                         this.perfil = {
                             nombreMostrar: p.nombreMostrar || this.nombreUsuario,
                             biografia: p.biografia || "",
-                            avatar: p.avatar || AVATAR_POR_DEFECTO,
+                            avatar: avatarFinal,
                             peliculasFavoritas: Array.isArray(p.peliculasFavoritas) ? p.peliculasFavoritas : []
                         };
+                        localStorage.setItem("avatarUsuario", avatarFinal);
                     } catch (e) {
                         console.error("Error cargando perfil:", e);
                     }
@@ -895,14 +897,16 @@
                         if (!res.ok) throw new Error(data.mensaje || "No se pudo actualizar el perfil.");
 
                         const actualizado = data.perfil || data;
+                        const avatarActualizado = actualizado.avatar ?? payload.avatar;
                         this.perfil = {
                             nombreMostrar: actualizado.nombreMostrar ?? payload.nombreMostrar,
                             biografia: actualizado.biografia ?? payload.biografia,
-                            avatar: actualizado.avatar ?? payload.avatar,
+                            avatar: avatarActualizado,
                             peliculasFavoritas: Array.isArray(actualizado.peliculasFavoritas)
                                 ? actualizado.peliculasFavoritas
                                 : payload.peliculasFavoritas
                         };
+                        localStorage.setItem("avatarUsuario", avatarActualizado);
                         this.editandoPerfil = false;
                         this.mensajeExito = "Perfil actualizado con éxito.";
                     } catch (err) {
@@ -996,6 +1000,7 @@
                 cerrarSesion() {
                     localStorage.removeItem("token");
                     localStorage.removeItem("usuario");
+                    localStorage.removeItem("avatarUsuario");
                     this.sesion = false;
                     this.listas = [];
                     this.perfil = {

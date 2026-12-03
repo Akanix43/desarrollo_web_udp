@@ -28,7 +28,50 @@
     <link href="https://fonts.googleapis.com/css2?family=Urbanist:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
 </head>
 
-<body x-data="{ sesion: !!localStorage.getItem('token'), nombreUsuario: localStorage.getItem('usuario') || '', cerrarSesion() { localStorage.removeItem('token'); localStorage.removeItem('usuario'); this.sesion = false; this.nombreUsuario = ''; } }">
+<body
+    x-data="{
+        sesion: !!localStorage.getItem('token'),
+        nombreUsuario: localStorage.getItem('usuario') || '',
+        avatarUsuario: localStorage.getItem('avatarUsuario') || '',
+        imagenDefecto: 'https://imgs.search.brave.com/221eohnbuUd2XALiaCOCVzMmNuUymP5THIvxXSnKYys/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9tZWRp/YS5pc3RvY2twaG90/by5jb20vaWQvMjE0/OTkyMjI2Ny9lcy92/ZWN0b3IvaWNvbm8t/ZGUtdXN1YXJpby5q/cGc_cz02MTJ4NjEy/Jnc9MCZrPTIwJmM9/UWZkNm5qWlEyUExF/OW9mZUJhZVFXa09S/Q1d0Nk1JZUJnZEtL/cDBOZVVYYz0',
+        async iniciar() {
+            window.addEventListener('storage', (e) => {
+                if (e.key === 'avatarUsuario') this.avatarUsuario = e.newValue || '';
+                if (e.key === 'token') this.sesion = !!e.newValue;
+                if (e.key === 'usuario') this.nombreUsuario = e.newValue || '';
+            });
+            const token = localStorage.getItem('token');
+            if (!token) return;
+            try {
+                const res = await fetch('/api/perfil', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (res.status === 401 || res.status === 403) {
+                    this.cerrarSesion();
+                    return;
+                }
+                if (!res.ok) return;
+                const data = await res.json();
+                const p = data.perfil || data;
+                if (p.avatar) {
+                    this.avatarUsuario = p.avatar;
+                    localStorage.setItem('avatarUsuario', p.avatar);
+                }
+            } catch (err) {
+                console.error('Error sincronizando avatar:', err);
+            }
+        },
+        cerrarSesion() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('usuario');
+            localStorage.removeItem('avatarUsuario');
+            this.sesion = false;
+            this.nombreUsuario = '';
+            this.avatarUsuario = '';
+        }
+    }"
+    x-init="iniciar()"
+>
     <header class="p-3 mb-3 border-bottom">
         <div class="container-fluid">
 
@@ -59,9 +102,10 @@
                         aria-expanded="false">
 
                         <img id="mi_imagen"
-                            src="https://imgs.search.brave.com/221eohnbuUd2XALiaCOCVzMmNuUymP5THIvxXSnKYys/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9tZWRp/YS5pc3RvY2twaG90/by5jb20vaWQvMjE0/OTkyMjI2Ny9lcy92/ZWN0b3IvaWNvbm8t/ZGUtdXN1YXJpby5q/cGc_cz02MTJ4NjEy/Jnc9MCZrPTIwJmM9/UWZkNm5qWlEyUExF/OW9mZUJhZVFXa09S/Q1d0Nk1JZUJnZEtL/cDBOZVVYYz0"
+                            :src="sesion ? (avatarUsuario || imagenDefecto) : imagenDefecto"
                             alt="Imagen de usuario"
-                            class="rounded-circle">
+                            class="rounded-circle"
+                            style="width: 40px; height: 40px; object-fit: cover;">
 
                     </a>
 
