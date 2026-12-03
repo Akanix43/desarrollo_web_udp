@@ -33,6 +33,16 @@ function comentarioForm() {
     esPropietario(item) {
       return this.estaAutenticado && item.propia === true;
     },
+    // true si el usuario ya publicó su única reseña de esta película
+    get yaPublicoResena() {
+      return this.resenas.some((item) => item.propia === true);
+    },
+
+    // Convierte la fecha guardada (ISO) en un texto legible"
+    formatearFecha(valor) {
+      if (!valor) return "";
+      return new Date(valor).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" });
+    },
 
     cabeceras() {
       return {

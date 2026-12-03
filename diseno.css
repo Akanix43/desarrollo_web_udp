@@ -407,3 +407,18 @@ margin: 0 auto;
 .puntaje input:focus-visible + label {
   outline: 2px solid white;
 }
+.estrellas-comentario {
+  color: gold;
+  font-size: 1.2rem;
+  letter-spacing: 2px;
+}
+/* estadísticas hay que revisar */
+.pagina-estadisticas .card-body {
+  display: block;
+  min-height: 0;
+}
+@media (max-width: 576px) {
+  .pagina-estadisticas {
+    padding: 20px;
+  }
+}

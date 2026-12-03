@@ -11,15 +11,15 @@
 </head>
 
 <body x-data="estadisticasApp()" x-init="iniciar()">
-    <nav class="d-flex flex-wrap align-items-center gap-3 p-3 border-bottom border-secondary">
-        <a href="../index.html" class="text-white text-decoration-none fw-bold">CritiFilms</a>
+    <nav class="d-flex flex-wrap align-items-center gap-3 p-3 border-bottom border-secondary" style="margin: -40px -20px 0;">
+        <a id="milogo" href="../index.html" class="text-white text-decoration-none fw-bold d-flex align-items-center gap-2"><img src="https://cdn.creativefabrica.com/2021/12/16/Movie-Camera-PNG-File-Cute-Clip-Art-Graphics-21814792-1.png" alt="Logo CritiFilms" style="height: 64px; width: auto; margin: -14px 0;">CritiFilms</a>
         <a href="../index.html" class="text-white text-decoration-none">Inicio</a>
         <a href="catalogo.html" class="text-white text-decoration-none">Catálogo</a>
         <a href="perfil.html" class="text-white text-decoration-none">Perfil</a>
         <a href="estadisticas.html" class="text-white text-decoration-none fw-bold">Estadísticas</a>
     </nav>
 
-    <main class="bloque-principal mt-4 mb-5">
+    <main class="bloque-principal pagina-estadisticas mt-4 mb-5">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-4 border-bottom">
             <div>
                 <h2 class="mb-1">Estadísticas de <span x-text="nombreUsuario"></span></h2>

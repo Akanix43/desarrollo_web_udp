@@ -26,6 +26,7 @@ app.use((req, res, next) => {
 });
 
 const PORT = Number(process.env.PORT) || 3000;
+const HOST = process.env.HOST || "127.0.0.1";
 const URI = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017";
 const DB_NAME = process.env.DB_NAME || "curso_web";
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "2h";
@@ -192,6 +193,7 @@ app.get("/api/resenas/:pelicula", verificarJWT, async (req, res) => {
         puntaje: r.puntaje,
         comentario: r.comentario,
         creadoEn: r.creadoEn,
+        editadoEn: r.editadoEn || null,
         propia: r.usuarioId === req.usuario.id
       }))
     );
@@ -208,9 +210,16 @@ app.post("/api/resenas", verificarJWT, async (req, res) => {
     const comentario = String(req.body?.comentario || "").trim();
     const puntaje = Number(req.body?.puntaje);
 
-    if (!pelicula || !comentario || Number.isNaN(puntaje) || puntaje < 1 || puntaje > 5) {
+      if (!pelicula || !comentario || !Number.isInteger(puntaje) || puntaje < 1 || puntaje > 5) {
       return res.status(400).json({
         mensaje: "Indica película, comentario y un puntaje válido entre 1 y 5."
+      });
+    }
+
+        const yaExiste = await resenas.findOne({ usuarioId: req.usuario.id, pelicula });
+    if (yaExiste) {
+      return res.status(409).json({
+        mensaje: "Ya publicaste una reseña de esta película. Puedes editarla."
       });
     }
 
@@ -229,6 +238,11 @@ app.post("/api/resenas", verificarJWT, async (req, res) => {
       registro: { _id: resultado.insertedId, ...nuevoRegistro }
     });
   } catch (error) {
+        if (error.code === 11000) {
+      return res.status(409).json({
+        mensaje: "¿La viste denuevo? Edita tu reseña para actualizarnos."
+      });
+    }
     console.error("POST /api/resenas:", error.message);
     res.status(500).json({ mensaje: "No se pudo guardar la reseña." });
   }
@@ -506,10 +520,15 @@ async function iniciar() {
 
   await usuarios.createIndex({ usuarioNormalizado: 1 }, { unique: true });
   await resenas.createIndex({ usuarioId: 1, creadoEn: -1 });
+    try {
+    await resenas.createIndex({ usuarioId: 1, pelicula: 1 }, { unique: true });
+  } catch (error) {
+    console.warn("No se pudo crear el índice único de reseñas (¿hay reseñas duplicadas?):", error.message);
+  }
   await listas.createIndex({ usuarioId: 1, creadoEn: -1 });
 
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Servidor y API JWT escuchando en http://0.0.0.0:${PORT}`);
+    app.listen(PORT, HOST, () => {
+    console.log(`Servidor y API JWT escuchando en http://${HOST}:${PORT}`);
   });
 }
 
