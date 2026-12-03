@@ -41,12 +41,12 @@
         </a>
         <a href="estadisticas.html" class="text-white text-decoration-none">Estadísticas</a>
         <a
-            href="perfil.html?seccion=acceso"
-            @click.prevent="cambiarPestana('acceso')"
+            :href="sesion ? 'perfil.html?seccion=perfil' : 'perfil.html?seccion=acceso'"
+            @click.prevent="cambiarPestana(sesion ? 'perfil' : 'acceso')"
             class="text-white text-decoration-none ms-md-auto"
-            :class="pestana === 'acceso' ? 'fw-bold text-decoration-underline' : ''"
+            :class="(sesion && pestana === 'perfil') || (!sesion && pestana === 'acceso') ? 'fw-bold text-decoration-underline' : ''"
         >
-            <span x-text="sesion ? `Mi cuenta (@${nombreUsuario})` : 'Iniciar sesión / Registrarse'"></span>
+            <span x-text="sesion ? `@${nombreUsuario}` : 'Iniciar sesión / Registrarse'"></span>
         </a>
     </nav>
 
@@ -71,7 +71,7 @@
             </div>
         </template>
 
-        <!-- PESTAÑA EXCLUSIVA: INICIAR SESIÓN O REGISTRARSE -->
+        <!-- VISTA DE ACCESO: INICIAR SESIÓN O REGISTRARSE -->
         <template x-if="pestana === 'acceso'">
             <div class="mx-auto" style="max-width: 460px;">
                 <template x-if="!sesion">

@@ -15,11 +15,12 @@
         <a id="milogo" href="../index.html" class="text-white text-decoration-none fw-bold d-flex align-items-center gap-2"><img src="https://cdn.creativefabrica.com/2021/12/16/Movie-Camera-PNG-File-Cute-Clip-Art-Graphics-21814792-1.png" alt="Logo CritiFilms" style="height: 64px; width: auto; margin: -14px 0;">CritiFilms</a>
         <a href="../index.html" class="text-white text-decoration-none">Inicio</a>
         <a href="catalogo.html" class="text-white text-decoration-none">Catálogo</a>
+        <a href="perfil.html?seccion=perfil" class="text-white text-decoration-none">Mi Perfil</a>
         <a href="perfil.html" class="text-white text-decoration-none">Mis Listas</a>
         <a href="perfil.html?seccion=comunidad" class="text-white text-decoration-none">Comunidad</a>
         <a href="estadisticas.html" class="text-white text-decoration-none fw-bold text-decoration-underline">Estadísticas</a>
-        <a href="perfil.html?seccion=acceso" class="text-white text-decoration-none ms-md-auto">
-            <span x-text="sesion ? `Mi cuenta (@${nombreUsuario})` : 'Iniciar sesión / Registrarse'"></span>
+        <a :href="sesion ? 'perfil.html?seccion=perfil' : 'perfil.html?seccion=acceso'" class="text-white text-decoration-none ms-md-auto">
+            <span x-text="sesion ? `@${nombreUsuario}` : 'Iniciar sesión / Registrarse'"></span>
         </a>
     </nav>
 

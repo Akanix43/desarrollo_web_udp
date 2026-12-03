@@ -44,10 +44,10 @@
                     </span>
                 </a>
 
-                <!-- Enlace exclusivo de acceso/registro en la barra superior -->
-                <a href="principalHTML/perfil.html?seccion=acceso"
+                <!-- Enlace directo a Mi Perfil (o acceso si no hay sesión) -->
+                <a :href="sesion ? 'principalHTML/perfil.html?seccion=perfil' : 'principalHTML/perfil.html?seccion=acceso'"
                     class="text-white text-decoration-none order-2 ms-auto me-2">
-                    <span x-text="sesion ? `Mi cuenta (@${nombreUsuario})` : 'Iniciar sesión / Registrarse'"></span>
+                    <span x-text="sesion ? `@${nombreUsuario}` : 'Iniciar sesión / Registrarse'"></span>
                 </a>
 
                 <!-- Foto / menú de usuario -->
@@ -67,6 +67,7 @@
 
                     <ul class="dropdown-menu text-small">
                         <li x-show="!sesion"><a class="dropdown-item" href="principalHTML/perfil.html?seccion=acceso">Iniciar sesión / Registrarse</a></li>
+                        <li x-show="sesion"><a class="dropdown-item" href="principalHTML/perfil.html?seccion=perfil">Mi Perfil</a></li>
                         <li><a class="dropdown-item" href="principalHTML/perfil.html">Mis Listas</a></li>
                         <li><a class="dropdown-item" href="principalHTML/perfil.html?seccion=comunidad">Comunidad</a></li>
                         <li><a class="dropdown-item" href="principalHTML/estadisticas.html">Estadísticas</a></li>
@@ -102,10 +103,11 @@
             <ul class="panel-opciones">
                 <li><a href="index.html">Inicio</a></li>
                 <li><a href="principalHTML/catalogo.html">Catálogo</a></li>
+                <li><a href="principalHTML/perfil.html?seccion=perfil">Mi Perfil</a></li>
                 <li><a href="principalHTML/perfil.html">Mis Listas</a></li>
                 <li><a href="principalHTML/perfil.html?seccion=comunidad">Comunidad</a></li>
                 <li><a href="principalHTML/estadisticas.html">Estadísticas</a></li>
-                <li><a href="principalHTML/perfil.html?seccion=acceso" x-text="sesion ? `Mi cuenta (@${nombreUsuario})` : 'Iniciar sesión / Registrarse'"></a></li>
+                <li><a :href="sesion ? 'principalHTML/perfil.html?seccion=perfil' : 'principalHTML/perfil.html?seccion=acceso'" x-text="sesion ? `@${nombreUsuario}` : 'Iniciar sesión / Registrarse'"></a></li>
             </ul>
         </div>
     </div>            
