@@ -78,9 +78,9 @@
                         Publicado: <span x-text="formatearFecha(c.creadoEn)"></span>
                         <span x-show="c.editadoEn" style="display: none;"> · Editado: <span x-text="formatearFecha(c.editadoEn)"></span></span>
                     </p>
-                    <div x-show="esPropietario(c)" style="display: none;">
+                    <button type="button" @click="alternarLike(c)" :disabled="c.propia" :title="c.propia ? 'No puedes dar like a tu propia reseña' : 'Me gusta'" :style="`background: transparent; border: 1px solid #888; color: ${c.meGusta ? '#ef4444' : 'inherit'}; padding: 2px 10px; border-radius: 12px; cursor: ${c.propia ? 'default' : 'pointer'}; margin-top: 6px;`"><span x-text="c.meGusta ? '♥' : '♡'"></span> <span x-text="c.likes || 0"></span></button> <div x-show="esPropietario(c)" style="display: none;">
                         <button type="button" @click="editarComentario(c)"
-                            style="background: #1d4ed8; color: white; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; margin-top: 6px;">
+                            style="background: #1d4ed8; color: rgb(255, 255, 255); border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; margin-top: 6px;">
                             Editar
                         </button>
                         <button type="button" @click="eliminarComentario(c._id)"

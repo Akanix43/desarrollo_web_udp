@@ -175,6 +175,7 @@ app.get("/api/resenas", verificarJWT, async (req, res) => {
     res.status(500).json({ mensaje: "No se pudieron cargar tus reseñas." });
   }
 });
+
 app.get("/api/resenas/:pelicula", verificarJWT, async (req, res) => {
   try {
     const pelicula = String(req.params.pelicula || "").trim();
@@ -186,23 +187,29 @@ app.get("/api/resenas/:pelicula", verificarJWT, async (req, res) => {
       .sort({ creadoEn: -1 })
       .toArray();
 
-    res.json(
-      lista.map((r) => ({
-        _id: r._id,
-        usuario: r.usuario,
-        puntaje: r.puntaje,
-        comentario: r.comentario,
-        creadoEn: r.creadoEn,
-        editadoEn: r.editadoEn || null,
-        propia: r.usuarioId === req.usuario.id
-      }))
+    const resultado = lista.map((r) => ({
+      _id: r._id,
+      usuario: r.usuario,
+      puntaje: r.puntaje,
+      comentario: r.comentario,
+      creadoEn: r.creadoEn,
+      editadoEn: r.editadoEn || null,
+      propia: r.usuarioId === req.usuario.id,
+      likes: Array.isArray(r.likes) ? r.likes.length : 0,
+      meGusta: Array.isArray(r.likes) && r.likes.includes(req.usuario.id)
+    }));
+
+    // Más likes primero; si empatan, la más reciente primero
+    resultado.sort(
+      (a, b) => b.likes - a.likes || new Date(b.creadoEn) - new Date(a.creadoEn)
     );
+
+    res.json(resultado);
   } catch (error) {
     console.error("GET /api/resenas/:pelicula:", error.message);
     res.status(500).json({ mensaje: "No se pudieron cargar las reseñas." });
   }
 });
-
 
 app.post("/api/resenas", verificarJWT, async (req, res) => {
   try {
@@ -219,7 +226,7 @@ app.post("/api/resenas", verificarJWT, async (req, res) => {
         const yaExiste = await resenas.findOne({ usuarioId: req.usuario.id, pelicula });
     if (yaExiste) {
       return res.status(409).json({
-        mensaje: "Ya publicaste una reseña de esta película. Puedes editarla."
+        mensaje: "¿La viste denuevo? Edita tu reseña para actualizarnos."
       });
     }
 
@@ -276,6 +283,42 @@ app.put("/api/resenas/:id", verificarJWT, async (req, res) => {
   } catch (error) {
     console.error("PUT /api/resenas:", error.message);
     res.status(500).json({ mensaje: "No se pudo actualizar la reseña." });
+  }
+});
+
+app.post("/api/resenas/:id/like", verificarJWT, async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!ObjectId.isValid(id)) {
+      return res.status(400).json({ mensaje: "Identificador inválido." });
+    }
+
+    const resena = await resenas.findOne({ _id: new ObjectId(id) });
+    if (!resena) {
+      return res.status(404).json({ mensaje: "Reseña no encontrada." });
+    }
+
+    if (resena.usuarioId === req.usuario.id) {
+      return res.status(403).json({ mensaje: "No puedes dar like a tu propia reseña." });
+    }
+
+    const yaDioLike = Array.isArray(resena.likes) && resena.likes.includes(req.usuario.id);
+
+    await resenas.updateOne(
+      { _id: resena._id },
+      yaDioLike
+        ? { $pull: { likes: req.usuario.id } }
+        : { $addToSet: { likes: req.usuario.id } }
+    );
+
+    const actualizada = await resenas.findOne({ _id: resena._id });
+    res.json({
+      meGusta: !yaDioLike,
+      likes: Array.isArray(actualizada.likes) ? actualizada.likes.length : 0
+    });
+  } catch (error) {
+    console.error("POST /api/resenas/:id/like:", error.message);
+    res.status(500).json({ mensaje: "No se pudo registrar el like." });
   }
 });
 

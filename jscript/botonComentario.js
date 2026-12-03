@@ -38,10 +38,37 @@ function comentarioForm() {
       return this.resenas.some((item) => item.propia === true);
     },
 
-    // Convierte la fecha guardada (ISO) en un texto legible"
     formatearFecha(valor) {
       if (!valor) return "";
       return new Date(valor).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" });
+    },
+
+        async alternarLike(item) {
+      if (!this.estaAutenticado || !item._id || item.propia) return;
+
+      try {
+        const res = await fetch(`${API_BASE}/resenas/${item._id}/like`, {
+          method: "POST",
+          headers: this.cabeceras()
+        });
+
+        if (res.status === 401) return this.sesionExpirada();
+
+        const data = await res.json();
+        if (!res.ok) {
+          this.estado = "error";
+          this.mensajeError = data.mensaje || "No se pudo registrar el like.";
+          return;
+        }
+
+        // Se vuelve a pedir la lista: el servidor la devuelve ya ordenada por likes
+        await this.cargarResenas();
+        this.estado = "";
+        this.mensajeError = "";
+      } catch (error) {
+        this.estado = "error";
+        this.mensajeError = "Error de conexión con la API.";
+      }
     },
 
     cabeceras() {

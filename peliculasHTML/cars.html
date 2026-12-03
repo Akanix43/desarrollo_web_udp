@@ -50,25 +50,35 @@
         <div class="bloque-comentarios">
             <h2>Comentarios y Calificaciones</h2>
 
-            <div class="comentario">
-                <p>FanMcqueen95</p>
+                       <article class="comentario">
+                <p class="autor">FanMcqueen95</p>
                 <p>Es la mejor película del universo. Amo a el Rayo Mcquen</p>
-                <br><br>
-                <p>Silvia</p>
+            </article>
+
+            <article class="comentario">
+                <p class="autor">Silvia</p>
                 <p>mala, mala malisima...</p>
-                <br><br>
-                <p>Sir Alex Ferguson</p>
+            </article>
+
+            <article class="comentario">
+                <p class="autor">Sir Alex Ferguson</p>
                 <p>A great movie</p>
-                <br><br>
-                <p>wojdoajefn</p>
+            </article>
+
+            <article class="comentario">
+                <p class="autor">wojdoajefn</p>
                 <p>Me gusto mucho el final</p>
-                <br><br>
-                <p>Adolfo_Pintor</p>
+            </article>
+
+            <article class="comentario">
+                <p class="autor">Adolfo_Pintor</p>
                 <p>Que final tan emocionante, soy fan</p>
-                <br><br>
-                <p>cazzzeli</p>
+            </article>
+
+            <article class="comentario">
+                <p class="autor">cazzzeli</p>
                 <p>a ver pongalo a jugar a la pelota</p>
-            </div>
+            </article>
 
             <p x-show="cargando" style="display: none;">Cargando reseñas...</p>
 
@@ -83,7 +93,7 @@
                         Publicado: <span x-text="formatearFecha(c.creadoEn)"></span>
                         <span x-show="c.editadoEn" style="display: none;"> · Editado: <span x-text="formatearFecha(c.editadoEn)"></span></span>
                     </p>
-                    <div x-show="esPropietario(c)" style="display: none;">
+                    <button type="button" @click="alternarLike(c)" :disabled="c.propia" :title="c.propia ? 'No puedes dar like a tu propia reseña' : 'Me gusta'" :style="`background: transparent; border: 1px solid #888; color: ${c.meGusta ? '#ef4444' : 'inherit'}; padding: 2px 10px; border-radius: 12px; cursor: ${c.propia ? 'default' : 'pointer'}; margin-top: 6px;`"><span x-text="c.meGusta ? '♥' : '♡'"></span> <span x-text="c.likes || 0"></span></button> <div x-show="esPropietario(c)" style="display: none;">
                         <button type="button" @click="editarComentario(c)"
                             style="background: #1d4ed8; color: white; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; margin-top: 6px;">
                             Editar

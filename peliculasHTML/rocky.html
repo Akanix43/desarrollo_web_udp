@@ -50,37 +50,49 @@
         <div class="bloque-comentarios">
             <h2>Comentarios y Calificaciones</h2>
 
-            <div class="comentario">
-                <p>Eustaquio</p>
+                <article class="comentario">
+                <p class="autor">Eustaquio</p>
                 <p>Pelicula de culto</p>
-                <br><br>
-                <p>Don Ramon</p>
+            </article>
+
+            <article class="comentario">
+                <p class="autor">Don Ramon</p>
                 <p>mala, mala malisima.</p>
-            </div>
+            </article>
 
             <p x-show="cargando" style="display: none;">Cargando reseñas...</p>
 
-            <template x-for="(c, i) in comentariosPelicula" :key="c._id || i">
+            <template x-for="c in comentariosPelicula" :key="c._id">
                 <article class="comentario">
                     <div class="cabecera-comentario">
-                        <p class="autor" x-text="c.nombre || c.usuario"></p>
+                        <p class="autor" x-text="c.usuario"></p>
                         <span class="estrellas-comentario" x-text="'★'.repeat(c.puntaje) + '☆'.repeat(5 - c.puntaje)"></span>
                     </div>
-                    <p x-text="c.texto || c.comentario" style="white-space: pre-wrap;"></p>
-                    <button
-                        x-show="esPropietario(c)"
-                        type="button"
-                        @click="eliminarComentario(c._id)"
-                        style="background: #b91c1c; color: white; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; margin-top: 6px;"
-                    >
-                        Eliminar
-                    </button>
+                    <p x-text="c.comentario" style="white-space: pre-wrap;"></p>
+                    <p class="text-secondary" style="font-size: 0.85rem; margin: 4px 0 0;">
+                        Publicado: <span x-text="formatearFecha(c.creadoEn)"></span>
+                        <span x-show="c.editadoEn" style="display: none;"> · Editado: <span x-text="formatearFecha(c.editadoEn)"></span></span>
+                    </p>
+                    <button type="button" @click="alternarLike(c)" :disabled="c.propia" :title="c.propia ? 'No puedes dar like a tu propia reseña' : 'Me gusta'" :style="`background: transparent; border: 1px solid #888; color: ${c.meGusta ? '#ef4444' : 'inherit'}; padding: 2px 10px; border-radius: 12px; cursor: ${c.propia ? 'default' : 'pointer'}; margin-top: 6px;`"><span x-text="c.meGusta ? '♥' : '♡'"></span> <span x-text="c.likes || 0"></span></button> <div x-show="esPropietario(c)" style="display: none;">
+                        <button type="button" @click="editarComentario(c)"
+                            style="background: #1d4ed8; color: white; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; margin-top: 6px;">
+                            Editar
+                        </button>
+                        <button type="button" @click="eliminarComentario(c._id)"
+                            style="background: #b91c1c; color: white; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; margin-top: 6px;">
+                            Eliminar
+                        </button>
+                    </div>
                 </article>
             </template>
 
+            <p x-show="!estaAutenticado" style="display: none; margin-top: 15px;">
+                <a href="../principalHTML/perfil.html">Inicia sesión</a> para ver las reseñas de otros usuarios, comentar y puntuar.
+            </p>
+
             <div style="margin-top: 30px; border-top: 1px solid black; padding-top: 20px;">
-                <h3>Añadir un comentario y puntuación</h3>
-                <form @submit.prevent="enviarComentario()">
+                <h3 x-show="estaAutenticado && (!yaPublicoResena || editandoId)" style="display: none;" x-text="editandoId ? 'Editar tu reseña' : 'Añadir un comentario y puntuación'"></h3>
+                <form x-show="estaAutenticado && (!yaPublicoResena || editandoId)" style="display: none;" @submit.prevent="enviarComentario()">
                     <textarea
                         name="comentario"
                         x-model="comentario"
@@ -99,9 +111,12 @@
                     <p class="indicador-estrellas" x-text="puntaje > 0 ? `Calificación seleccionada: ${puntaje} de 5 estrellas` : 'Haz clic en las estrellas para calificar (1 a 5)'"></p>
 
                     <button type="submit" style="background-color: rgb(38, 30, 153); color: white; padding: 10px; width: 100%; border: none; cursor: pointer; font-weight: bold; border-radius: 6px;">
-                        Publicar comentario
-                    </button></form>
+                        <span x-text="editandoId ? 'Guardar cambios' : 'Publicar comentario'"></span>
+                    </button>
+                    <button type="button" x-show="editandoId" style="display: none; margin-top: 8px; width: 100%; padding: 8px; border-radius: 6px; cursor: pointer;" @click="cancelarEdicion()">Cancelar edición</button>
+                </form>
 
+                <p x-show="estaAutenticado && yaPublicoResena && !editandoId" style="display: none; margin-top: 10px;">Ya publicaste tu reseña de esta película. Puedes editarla con el botón Editar.</p>
                 <p x-show="estado === 'exito'" style="display: none; color: lightgreen; margin-top: 10px;">¡Comentario y puntuación publicados con éxito!</p>
                 <p x-show="estado === 'error'" x-text="mensajeError" style="display: none; color: salmon; margin-top: 10px;"></p>
             </div>
