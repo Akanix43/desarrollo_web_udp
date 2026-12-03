@@ -55,16 +55,6 @@
         <div class="bloque-comentarios">
             <h2>Comentarios y Calificaciones</h2>
 
-            <article class="comentario">
-                <p class="autor">goku666</p>
-                <p>Una pelicula profunda, pero no es de mi gusto</p>
-            </article>
-
-            <article class="comentario">
-                <p class="autor">Pablo</p>
-                <p>Me quebró el corazón el final, pero entiendo que era lo que tuvo que pasar para que ambos cumplieran sus sueños</p>
-            </article>
-
             <p x-show="cargando" style="display: none;">Cargando reseñas...</p>
 
             <template x-for="c in comentariosPelicula" :key="c._id">

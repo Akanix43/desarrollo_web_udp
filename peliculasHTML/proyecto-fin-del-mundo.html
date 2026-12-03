@@ -55,16 +55,6 @@
         <div class="bloque-comentarios">
             <h2>Comentarios y Calificaciones</h2>
 
-            <article class="comentario">
-                <p class="autor">Vicente-Pistola</p>
-                <p>Muy recomendado familia</p>
-            </article>
-
-            <article class="comentario">
-                <p class="autor">Homer08</p>
-                <p>No me convenció</p>
-            </article>
-
             <p x-show="cargando" style="display: none;">Cargando reseñas...</p>
 
             <template x-for="c in comentariosPelicula" :key="c._id">

@@ -55,11 +55,6 @@
         <div class="bloque-comentarios">
             <h2>Comentarios y Calificaciones</h2>
 
-            <article class="comentario">
-                <p class="autor">FranG</p>
-                <p>Un crack jim carrey, haciendo siempre actuaciones impecables</p>
-            </article>
-
             <p x-show="cargando" style="display: none;">Cargando reseñas...</p>
 
             <template x-for="c in comentariosPelicula" :key="c._id">

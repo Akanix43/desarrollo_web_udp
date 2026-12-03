@@ -55,16 +55,6 @@
         <div class="bloque-comentarios">
             <h2>Comentarios y Calificaciones</h2>
 
-            <article class="comentario">
-                <p class="autor">Tia_turbina</p>
-                <p>Me encantaron los robots</p>
-            </article>
-
-            <article class="comentario">
-                <p class="autor">Miguel_durito_de_PS4</p>
-                <p>Pensar que así será en un futuro no muy lejano</p>
-            </article>
-
             <p x-show="cargando" style="display: none;">Cargando reseñas...</p>
 
             <template x-for="c in comentariosPelicula" :key="c._id">

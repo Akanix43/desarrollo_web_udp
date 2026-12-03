@@ -55,15 +55,6 @@
         <div class="bloque-comentarios">
             <h2>Comentarios y Calificaciones</h2>
 
-            <article class="comentario">
-                <p class="autor">Chico_terry</p>
-                <p>Que miedo, no me gustó</p>
-            </article>
-
-            <article class="comentario">
-                <p class="autor">Brenda23</p>
-                <p>Esta pelicula tiene mucho misterio, es bastante entretenida y te mantiene pegado a la pantalla</p>
-            </article>
             <p x-show="cargando" style="display: none;">Cargando reseñas...</p>
 
             <template x-for="c in comentariosPelicula" :key="c._id">

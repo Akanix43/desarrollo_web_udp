@@ -55,21 +55,6 @@
         <div class="bloque-comentarios">
             <h2>Comentarios y Calificaciones</h2>
 
-            <article class="comentario">
-                <p class="autor">Alexei_U</p>
-                <p>WOW que pelicula tan graciosa me encanta</p>
-            </article>
-
-            <article class="comentario">
-                <p class="autor">Jaime_Gamer</p>
-                <p>Que jovenes tan vulgares, me encanta</p>
-            </article>
-
-            <article class="comentario">
-                <p class="autor">michael_cera</p>
-                <p>Esta película está basada en mi historia personal, yo era amigo del director, el sabía mi historia y me la robó, pero por lo menos la hizo bien</p>
-            </article>
-
             <p x-show="cargando" style="display: none;">Cargando reseñas...</p>
 
             <template x-for="c in comentariosPelicula" :key="c._id">
