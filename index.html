@@ -157,7 +157,40 @@
     </div>            
 
     <!--Carrusel de películas-->
-    <div class="container my-4">
+    <div
+        class="container my-4"
+        x-data="{
+            carrusel: {
+                'Interestellar': {
+                    destacada: null,
+                    sinopsis: 'Un grupo de exploradores aprovecha un agujero de gusano recientemente descubierto para superar las limitaciones de los viajes espaciales tripulados y conquistar las vastas distancias de un viaje interestelar.'
+                },
+                'El silencio de los inocentes': {
+                    destacada: null,
+                    sinopsis: 'Una joven cadete del FBI debe recibir la ayuda de un manipulador y brillante asesino en serie caníbal para atrapar a otro asesino en serie que despelleja a sus víctimas.'
+                },
+                'El Resplandor de una mente sin recuerdos': {
+                    destacada: null,
+                    sinopsis: 'Cuando su relación entra en crisis, una pareja decide someterse a un procedimiento médico para borrar de su memoria los recuerdos del otro, pero al revivirlos dentro de su mente comprende cuánto importa lo vivido.'
+                }
+            },
+            async cargarCarrusel() {
+                try {
+                    const res = await fetch('/api/carrusel');
+                    if (!res.ok) return;
+                    const lista = await res.json();
+                    for (const entrada of lista) {
+                        if (this.carrusel[entrada.pelicula]) {
+                            this.carrusel[entrada.pelicula].destacada = entrada.destacada;
+                        }
+                    }
+                } catch (err) {
+                    console.error('Error cargando carrusel:', err);
+                }
+            }
+        }"
+        x-init="cargarCarrusel()"
+    >
         <div id="carouselExampleCaptions" class="carousel slide carrusel-principal">
             <div class="carousel-indicators">
                 <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Película 1"></button>
@@ -165,67 +198,98 @@
                 <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="2" aria-label="Película 3"></button>
             </div>
             <div class="carousel-inner">
+                <!-- Slide 1: Interestellar -->
                 <div class="carousel-item active">
                     <div class="row g-4">
                         <div class="col-12 col-md-4">
-                            <!--link de la pelicula y opiniones-->
                             <a href="peliculasHTML/interestellar.html" class="text-decoration-none">
-                                <img src="../imagenes/interestellar_poster.webp" class="d-block w-100" alt="nombre de la pelicula">
+                                <img src="imagenes/interestellar_poster.webp" class="d-block w-100" alt="Interestellar">
                             </a>
                         </div>
                         <div class="col-12 col-md-8">
                             <h5 style="color:white">Interestellar</h5>
-                            <p style="color:white">Comentarios relevantes</p>
-                            <article class="comentario">
-                                <p class="autor">Ana</p>
-                                <p>Peliculazaaaa. Me encanta el actor!!!</p>
-                            </article>
-                            <article class="comentario">
-                                <p class="autor">Marco</p>
-                                <p>Sobrevalorada, 5/10.</p>
-                            </article>
+                            <template x-if="carrusel['Interestellar'].destacada">
+                                <div>
+                                    <p style="color:white">Comentario más relevante</p>
+                                    <article class="comentario">
+                                        <p class="autor" x-text="carrusel['Interestellar'].destacada.usuario"></p>
+                                        <p x-text="carrusel['Interestellar'].destacada.comentario"></p>
+                                        <small style="color: rgba(255,255,255,0.85);">
+                                            ♥ <span x-text="carrusel['Interestellar'].destacada.likes || 0"></span>
+                                        </small>
+                                    </article>
+                                </div>
+                            </template>
+                            <template x-if="!carrusel['Interestellar'].destacada">
+                                <div>
+                                    <p style="color:white">Sinopsis</p>
+                                    <p style="color:rgba(255,255,255,0.9);" x-text="carrusel['Interestellar'].sinopsis"></p>
+                                </div>
+                            </template>
                         </div>
                     </div>
                 </div>
+
+                <!-- Slide 2: El silencio de los inocentes -->
                 <div class="carousel-item">
                     <div class="row g-4">
                         <div class="col-12 col-md-4">
                             <a href="peliculasHTML/el-silencio-de-los-inocentes.html" class="text-decoration-none">
-                                <img src="../imagenes/el_silencio_de_los_inocentes_poster.webp" class="d-block w-100" alt="nombre de la pelicula">
+                                <img src="imagenes/el_silencio_de_los_inocentes_poster.webp" class="d-block w-100" alt="El silencio de los inocentes">
                             </a>
                         </div>
                         <div class="col-12 col-md-8">
                             <h5 style="color:white">El silencio de los inocentes</h5>
-                            <p style="color:white">Comentarios relevantes</p>
-                            <article class="comentario">
-                                <p class="autor">Dnat128</p>
-                                <p>La ví sin mucha expectativa y me cerró la boca. Obra de arte subvalorada</p>
-                            </article>
-                            <article class="comentario">
-                                <p class="autor">TulioTriviño</p>
-                                <p>Superclase de pelicula, nunca vi ninguna que se le acerque en cuanto a trama en mis 50 años de vida. Muy buena!</p>
-                            </article>
+                            <template x-if="carrusel['El silencio de los inocentes'].destacada">
+                                <div>
+                                    <p style="color:white">Comentario más relevante</p>
+                                    <article class="comentario">
+                                        <p class="autor" x-text="carrusel['El silencio de los inocentes'].destacada.usuario"></p>
+                                        <p x-text="carrusel['El silencio de los inocentes'].destacada.comentario"></p>
+                                        <small style="color: rgba(255,255,255,0.85);">
+                                            ♥ <span x-text="carrusel['El silencio de los inocentes'].destacada.likes || 0"></span>
+                                        </small>
+                                    </article>
+                                </div>
+                            </template>
+                            <template x-if="!carrusel['El silencio de los inocentes'].destacada">
+                                <div>
+                                    <p style="color:white">Sinopsis</p>
+                                    <p style="color:rgba(255,255,255,0.9);" x-text="carrusel['El silencio de los inocentes'].sinopsis"></p>
+                                </div>
+                            </template>
                         </div>
                     </div>
                 </div>
+
+                <!-- Slide 3: El Resplandor de una mente sin recuerdos -->
                 <div class="carousel-item">
                     <div class="row g-4">
                         <div class="col-12 col-md-4">
                             <a href="peliculasHTML/resplandor-de-una-mente-sin-recuerdos.html" class="text-decoration-none">
-                                <img src="../imagenes/resplandor_de_una_mente_sin_recuerdos_poster.webp" class="d-block w-100" alt="nombre de la pelicula">
+                                <img src="imagenes/resplandor_de_una_mente_sin_recuerdos_poster.webp" class="d-block w-100" alt="El Resplandor de una mente sin recuerdos">
                             </a>
                         </div>
                         <div class="col-12 col-md-8">
-                            <h5 style="color:white">Resplandor de una mente sin recuerdos</h5>
-                            <p style="color:white">Comentarios relevantes</p>
-                            <article class="comentario">
-                                <p class="autor">SilvaH</p>
-                                <p>Es una pelicula distinta, me encanta la comedia pero los actores no me convencen en su labor. De todas maneras un 8/10.</p>
-                            </article>
-                            <article class="comentario">
-                                <p class="autor">PedroRubio1</p>
-                                <p>Es una excelente pelicula, te ries, y disfrutas de la trama. Excelente!!</p>
-                            </article>
+                            <h5 style="color:white">El Resplandor de una mente sin recuerdos</h5>
+                            <template x-if="carrusel['El Resplandor de una mente sin recuerdos'].destacada">
+                                <div>
+                                    <p style="color:white">Comentario más relevante</p>
+                                    <article class="comentario">
+                                        <p class="autor" x-text="carrusel['El Resplandor de una mente sin recuerdos'].destacada.usuario"></p>
+                                        <p x-text="carrusel['El Resplandor de una mente sin recuerdos'].destacada.comentario"></p>
+                                        <small style="color: rgba(255,255,255,0.85);">
+                                            ♥ <span x-text="carrusel['El Resplandor de una mente sin recuerdos'].destacada.likes || 0"></span>
+                                        </small>
+                                    </article>
+                                </div>
+                            </template>
+                            <template x-if="!carrusel['El Resplandor de una mente sin recuerdos'].destacada">
+                                <div>
+                                    <p style="color:white">Sinopsis</p>
+                                    <p style="color:rgba(255,255,255,0.9);" x-text="carrusel['El Resplandor de una mente sin recuerdos'].sinopsis"></p>
+                                </div>
+                            </template>
                         </div>
                     </div>
                 </div>

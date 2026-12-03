@@ -178,6 +178,50 @@ app.post("/api/login", async (req, res) => {
   }
 });
 
+app.get("/api/carrusel", async (req, res) => {
+  try {
+    const peliculasCarrusel = [
+      "Interestellar",
+      "El silencio de los inocentes",
+      "El Resplandor de una mente sin recuerdos"
+    ];
+
+    const datos = await Promise.all(
+      peliculasCarrusel.map(async (titulo) => {
+        const lista = await resenas.find({ pelicula: titulo }).toArray();
+        if (!lista.length) {
+          return { pelicula: titulo, destacada: null };
+        }
+
+        lista.sort((a, b) => {
+          const likesA = Array.isArray(a.likes) ? a.likes.length : 0;
+          const likesB = Array.isArray(b.likes) ? b.likes.length : 0;
+          if (likesB !== likesA) return likesB - likesA;
+          return new Date(b.creadoEn || 0) - new Date(a.creadoEn || 0);
+        });
+
+        const mejor = lista[0];
+        return {
+          pelicula: titulo,
+          destacada: {
+            _id: mejor._id,
+            usuario: mejor.usuario,
+            comentario: mejor.comentario,
+            puntaje: mejor.puntaje,
+            likes: Array.isArray(mejor.likes) ? mejor.likes.length : 0,
+            creadoEn: mejor.creadoEn
+          }
+        };
+      })
+    );
+
+    res.json(datos);
+  } catch (error) {
+    console.error("GET /api/carrusel:", error.message);
+    res.status(500).json({ mensaje: "No se pudieron cargar las reseñas del carrusel." });
+  }
+});
+
 // --- RUTAS INTERNAS PROTEGIDAS CON JWT ---
 
 app.get("/api/perfil", verificarJWT, async (req, res) => {
