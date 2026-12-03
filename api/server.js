@@ -369,33 +369,62 @@ app.get("/api/usuarios", verificarJWT, async (req, res) => {
       filtro.usuarioNormalizado = { $regex: escapado, $options: "i" };
     }
 
-    const encontrados = await usuarios
-      .find(filtro, {
-        projection: {
-          usuario: 1,
-          nombreMostrar: 1,
-          avatar: 1,
-          creadoEn: 1,
-          seguidores: 1,
-          seguidos: 1,
-          _id: 0
-        }
-      })
-      .sort({ creadoEn: -1 })
-      .limit(20)
-      .toArray();
+    const [encontrados, yo, todosActivos] = await Promise.all([
+      usuarios
+        .find(filtro, {
+          projection: {
+            usuario: 1,
+            nombreMostrar: 1,
+            avatar: 1,
+            creadoEn: 1,
+            seguidores: 1,
+            seguidos: 1
+          }
+        })
+        .sort({ creadoEn: -1 })
+        .limit(20)
+        .toArray(),
+      usuarios.findOne(
+        { _id: new ObjectId(req.usuario.id) },
+        { projection: { seguidores: 1, seguidos: 1 } }
+      ),
+      usuarios
+        .find(
+          { activo: true },
+          { projection: { usuario: 1, nombreMostrar: 1, avatar: 1, seguidores: 1, creadoEn: 1 } }
+        )
+        .toArray()
+    ]);
 
-    const resultado = encontrados.map((u) => ({
-      usuario: u.usuario,
-      nombreMostrar: u.nombreMostrar || u.usuario,
-      avatar: u.avatar || AVATAR_POR_DEFECTO,
-      creadoEn: u.creadoEn,
-      totalSeguidores: Array.isArray(u.seguidores) ? u.seguidores.length : 0,
-      loSigo: Array.isArray(u.seguidores) && u.seguidores.includes(req.usuario.id),
-      esMio: u.usuario.toLowerCase() === req.usuario.usuario.toLowerCase()
-    }));
+    const misSeguidoresIds = new Set(Array.isArray(yo?.seguidores) ? yo.seguidores : []);
+    const misSeguidosIds = new Set(Array.isArray(yo?.seguidos) ? yo.seguidos : []);
 
-    res.json(resultado);
+    const formatearUsuario = (u) => {
+      const idStr = u._id.toString();
+      return {
+        usuario: u.usuario,
+        nombreMostrar: u.nombreMostrar || u.usuario,
+        avatar: u.avatar || AVATAR_POR_DEFECTO,
+        creadoEn: u.creadoEn,
+        totalSeguidores: Array.isArray(u.seguidores) ? u.seguidores.length : 0,
+        loSigo: misSeguidosIds.has(idStr),
+        esMio: idStr === req.usuario.id
+      };
+    };
+
+    const siguiendo = todosActivos
+      .filter((u) => misSeguidosIds.has(u._id.toString()))
+      .map(formatearUsuario);
+
+    const seguidores = todosActivos
+      .filter((u) => misSeguidoresIds.has(u._id.toString()))
+      .map(formatearUsuario);
+
+    res.json({
+      resultados: encontrados.map(formatearUsuario),
+      siguiendo,
+      seguidores
+    });
   } catch (error) {
     console.error("GET /api/usuarios:", error.message);
     res.status(500).json({ mensaje: "No se pudieron buscar los usuarios." });

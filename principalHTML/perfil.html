@@ -479,6 +479,104 @@
 
                 <!-- SECCIÓN B: COMUNIDAD Y PERFILES DE OTROS USUARIOS -->
                 <div x-show="pestana === 'comunidad'">
+                    <!-- Siguiendo y Seguidores -->
+                    <div class="row g-4 mb-4">
+                        <div class="col-12 col-md-6">
+                            <div class="card text-dark h-100">
+                                <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                                    <strong>Siguiendo</strong>
+                                    <span class="badge bg-primary" x-text="siguiendoLista.length"></span>
+                                </div>
+                                <div class="card-body d-block">
+                                    <template x-if="siguiendoLista.length === 0">
+                                        <p class="text-muted small mb-0">Aún no sigues a ningún usuario.</p>
+                                    </template>
+                                    <div class="list-group" style="max-height: 220px; overflow-y: auto;" x-show="siguiendoLista.length > 0">
+                                        <template x-for="u in siguiendoLista" :key="u.usuario">
+                                            <div class="list-group-item d-flex justify-content-between align-items-center gap-2 py-2">
+                                                <div class="d-flex align-items-center gap-2 overflow-hidden">
+                                                    <img
+                                                        :src="u.avatar || avatarPorDefecto"
+                                                        :alt="u.usuario"
+                                                        style="width: 34px; height: 34px; object-fit: cover; border-radius: 50%; flex-shrink: 0;"
+                                                    >
+                                                    <div class="text-truncate">
+                                                        <div class="fw-bold small text-truncate" x-text="u.nombreMostrar || u.usuario"></div>
+                                                        <small class="text-muted">@<span x-text="u.usuario"></span></small>
+                                                    </div>
+                                                </div>
+                                                <div class="d-flex gap-1 flex-shrink-0">
+                                                    <button
+                                                        type="button"
+                                                        class="btn btn-sm btn-outline-primary py-0 px-2"
+                                                        @click="verPerfilUsuario(u.usuario)"
+                                                    >
+                                                        Ver perfil
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        class="btn btn-sm btn-secondary py-0 px-2"
+                                                        @click="alternarSeguir(u.usuario)"
+                                                    >
+                                                        Siguiendo
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <div class="card text-dark h-100">
+                                <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                                    <strong>Seguidores</strong>
+                                    <span class="badge bg-info text-dark" x-text="seguidoresLista.length"></span>
+                                </div>
+                                <div class="card-body d-block">
+                                    <template x-if="seguidoresLista.length === 0">
+                                        <p class="text-muted small mb-0">Aún no tienes seguidores.</p>
+                                    </template>
+                                    <div class="list-group" style="max-height: 220px; overflow-y: auto;" x-show="seguidoresLista.length > 0">
+                                        <template x-for="u in seguidoresLista" :key="u.usuario">
+                                            <div class="list-group-item d-flex justify-content-between align-items-center gap-2 py-2">
+                                                <div class="d-flex align-items-center gap-2 overflow-hidden">
+                                                    <img
+                                                        :src="u.avatar || avatarPorDefecto"
+                                                        :alt="u.usuario"
+                                                        style="width: 34px; height: 34px; object-fit: cover; border-radius: 50%; flex-shrink: 0;"
+                                                    >
+                                                    <div class="text-truncate">
+                                                        <div class="fw-bold small text-truncate" x-text="u.nombreMostrar || u.usuario"></div>
+                                                        <small class="text-muted">@<span x-text="u.usuario"></span></small>
+                                                    </div>
+                                                </div>
+                                                <div class="d-flex gap-1 flex-shrink-0">
+                                                    <button
+                                                        type="button"
+                                                        class="btn btn-sm btn-outline-primary py-0 px-2"
+                                                        @click="verPerfilUsuario(u.usuario)"
+                                                    >
+                                                        Ver perfil
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        class="btn btn-sm py-0 px-2"
+                                                        :class="u.loSigo ? 'btn-secondary' : 'btn-success'"
+                                                        @click="alternarSeguir(u.usuario)"
+                                                    >
+                                                        <span x-text="u.loSigo ? 'Siguiendo' : 'Seguir'"></span>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="row g-4">
                         <!-- Columna Izquierda: Buscador y Resultados de Usuarios -->
                         <div class="col-12 col-lg-5">
@@ -722,6 +820,8 @@
                 busquedaPorLista: {},
                 busquedaUsuario: "",
                 usuariosComunidad: [],
+                siguiendoLista: [],
+                seguidoresLista: [],
                 cargandoUsuarios: false,
                 perfilSeleccionado: null,
                 cargandoPerfilExterno: false,
@@ -731,7 +831,11 @@
                 async iniciar() {
                     await this.cargarCatalogo();
                     if (this.sesion) {
-                        await Promise.all([this.cargarMiPerfil(), this.cargarListas()]);
+                        const tareas = [this.cargarMiPerfil(), this.cargarListas()];
+                        if (this.pestana === "comunidad") {
+                            tareas.push(this.buscarUsuarios());
+                        }
+                        await Promise.all(tareas);
                     }
                 },
 
@@ -782,6 +886,10 @@
                                 ? "perfil.html?seccion=perfil"
                                 : "perfil.html";
                     window.history.replaceState({}, "", nuevaUrl);
+
+                    if (this.sesion && nuevaPestana === "comunidad") {
+                        await this.buscarUsuarios();
+                    }
                 },
 
                 async cargarMiPerfil() {
@@ -966,7 +1074,11 @@
                         this.nombreUsuario = data.usuario;
                         this.formLogin = { usuario: "", clave: "" };
                         this.sesion = true;
-                        await Promise.all([this.cargarMiPerfil(), this.cargarListas()]);
+                        const tareas = [this.cargarMiPerfil(), this.cargarListas()];
+                        if (this.pestana === "comunidad") {
+                            tareas.push(this.buscarUsuarios());
+                        }
+                        await Promise.all(tareas);
                     } catch (err) {
                         this.mensajeError = err.message;
                     }
@@ -991,7 +1103,11 @@
                         this.formRegistro = { usuario: "", clave: "" };
                         this.sesion = true;
                         this.mensajeExito = "¡Cuenta creada con éxito!";
-                        await Promise.all([this.cargarMiPerfil(), this.cargarListas()]);
+                        const tareas = [this.cargarMiPerfil(), this.cargarListas()];
+                        if (this.pestana === "comunidad") {
+                            tareas.push(this.buscarUsuarios());
+                        }
+                        await Promise.all(tareas);
                     } catch (err) {
                         this.mensajeError = err.message;
                     }
@@ -1012,6 +1128,8 @@
                     this.editandoPerfil = false;
                     this.busquedaUsuario = "";
                     this.usuariosComunidad = [];
+                    this.siguiendoLista = [];
+                    this.seguidoresLista = [];
                     this.perfilSeleccionado = null;
                     this.mensajeError = "";
                     this.mensajeExito = "";
@@ -1148,14 +1266,8 @@
                 async buscarUsuarios() {
                     const termino = this.busquedaUsuario.trim();
                     this.mensajeError = "";
+                    this.cargandoUsuarios = !!termino;
 
-                    if (!termino) {
-                        this.usuariosComunidad = [];
-                        this.cargandoUsuarios = false;
-                        return;
-                    }
-
-                    this.cargandoUsuarios = true;
                     try {
                         const query = encodeURIComponent(termino);
                         const res = await fetch(`${API_URL}/usuarios?q=${query}`, {
@@ -1166,7 +1278,13 @@
                             return;
                         }
                         if (!res.ok) throw new Error("No se pudieron cargar los usuarios.");
-                        this.usuariosComunidad = await res.json();
+                        const data = await res.json();
+
+                        this.siguiendoLista = Array.isArray(data.siguiendo) ? data.siguiendo : [];
+                        this.seguidoresLista = Array.isArray(data.seguidores) ? data.seguidores : [];
+                        this.usuariosComunidad = termino && Array.isArray(data.resultados)
+                            ? data.resultados
+                            : [];
                     } catch (err) {
                         this.mensajeError = err.message;
                     } finally {
@@ -1219,6 +1337,8 @@
                             this.perfilSeleccionado.loSigo = data.siguiendo;
                             this.perfilSeleccionado.totalSeguidores = data.totalSeguidores;
                         }
+
+                        await this.buscarUsuarios();
                     } catch (err) {
                         this.mensajeError = err.message;
                     }
