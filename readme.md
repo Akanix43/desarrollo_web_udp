@@ -26,7 +26,7 @@ Frontend
 
 * HTML5 y CSS3 (diseno.css y estilos adaptables).
 * JavaScript (vanilla y Alpine.js):
-  * Alpine.js (vía CDN https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js, cargado con defer) para estado reactivo (x-data), enlace bidireccional de formularios (x-model), renderizado condicional (x-show), iteración dinámica (x-for con :key) y envío asíncrono de formularios (@submit.prevent).
+  * Alpine.js para estado reactivo (x-data), enlace bidireccional de formularios (x-model), renderizado condicional (x-show), iteración dinámica (x-for con :key) y envío asíncrono de formularios (@submit.prevent).
   * Fetch API para comunicación con la API REST (/api/...) enviando el token JWT en la cabecera Authorization: Bearer <token>.
 * Bootstrap 5.3.8 — grid responsivo, carrusel, modales, dropdowns y cards.
 * Bootstrap Icons 1.11.3
@@ -40,7 +40,7 @@ Backend y Base de Datos
 
 Infraestructura y Despliegue
 
-* Amazon EC2 (t3.micro, Ubuntu) — instancia Tia Turbina (i-0bbdcda5a24c6a446) con IP elástica 54.86.217.12 y Security Group con puertos 22 (SSH), 80 (HTTP) y 443 (HTTPS) habilitados.
+* Amazon EC2 (t3.micro, Ubuntu) con IP elástica 54.86.217.12 y Security Group con puertos 22 (SSH), 80 (HTTP) y 443 (HTTPS) habilitados.
 * Nginx — servidor web en el puerto 80 que sirve los archivos estáticos desde /var/www/html y actúa como reverse proxy redirigiendo las peticiones /api/ hacia el backend interno en http://127.0.0.1:3000.
 * PM2 — gestor de procesos en producción ejecutando api-usuarios en segundo plano con arranque automático configurado mediante systemd (pm2-ubuntu.service).
 
