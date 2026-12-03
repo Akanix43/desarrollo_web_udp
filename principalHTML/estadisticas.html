@@ -15,94 +15,111 @@
         <a id="milogo" href="../index.html" class="text-white text-decoration-none fw-bold d-flex align-items-center gap-2"><img src="https://cdn.creativefabrica.com/2021/12/16/Movie-Camera-PNG-File-Cute-Clip-Art-Graphics-21814792-1.png" alt="Logo CritiFilms" style="height: 64px; width: auto; margin: -14px 0;">CritiFilms</a>
         <a href="../index.html" class="text-white text-decoration-none">Inicio</a>
         <a href="catalogo.html" class="text-white text-decoration-none">Catálogo</a>
-        <a href="perfil.html" class="text-white text-decoration-none">Perfil</a>
-        <a href="estadisticas.html" class="text-white text-decoration-none fw-bold">Estadísticas</a>
+        <a href="perfil.html" class="text-white text-decoration-none">Mis Listas</a>
+        <a href="perfil.html?seccion=comunidad" class="text-white text-decoration-none">Comunidad</a>
+        <a href="estadisticas.html" class="text-white text-decoration-none fw-bold text-decoration-underline">Estadísticas</a>
+        <a href="perfil.html?seccion=acceso" class="text-white text-decoration-none ms-md-auto">
+            <span x-text="sesion ? `Mi cuenta (@${nombreUsuario})` : 'Iniciar sesión / Registrarse'"></span>
+        </a>
     </nav>
 
     <main class="bloque-principal pagina-estadisticas mt-4 mb-5">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-4 border-bottom">
+        <!-- AVISO CUANDO NO HAY SESIÓN -->
+        <template x-if="!sesion">
+            <div class="mx-auto text-center py-5" style="max-width: 520px;">
+                <h2 class="mb-3">Estadísticas</h2>
+                <div class="alert alert-warning text-dark">
+                    <p class="mb-2 fw-bold">Debes registrarte o iniciar sesión para acceder a esta sección.</p>
+                    <p class="mb-0 small">Crea una cuenta o inicia sesión para consultar tu resumen de actividad, tu promedio de calificaciones y el ranking global de CritiFilms.</p>
+                </div>
+                <a href="perfil.html?seccion=acceso" class="btn btn-primary fw-bold mt-2">
+                    Ir a Iniciar sesión / Registrarse
+                </a>
+            </div>
+        </template>
+
+        <!-- CONTENIDO CUANDO HAY SESIÓN -->
+        <template x-if="sesion">
             <div>
-                <h2 class="mb-1">Estadísticas de <span x-text="nombreUsuario"></span></h2>
-                <p class="mb-0">Resumen de tu actividad y calificaciones globales en CritiFilms</p>
-            </div>
-            <button type="button" @click="cerrarSesion()" class="btn btn-danger fw-bold">
-                Cerrar sesión
-            </button>
-        </div>
-
-        <!-- Estados de carga y error -->
-        <div x-show="cargando" class="alert alert-secondary py-2">Cargando estadísticas...</div>
-        <div x-show="mensajeError" x-text="mensajeError" class="alert alert-danger py-2"></div>
-
-        <!-- Contenido de estadísticas -->
-        <div x-show="!cargando && !mensajeError">
-            <!-- Tarjetas que contienen el resumen -->
-            <div class="row row-cols-1 row-cols-md-3 g-4 mb-4">
-                <div class="col">
-                    <div class="card h-100 text-dark">
-                        <div class="card-body">
-                            <h6 class="text-muted">Películas en tus listas</h6>
-                            <h2 class="display-5 fw-bold mb-1" x-text="stats.totalPeliculasEnListas">0</h2>
-                            <small class="text-muted">En <span x-text="stats.totalListasUsuario">0</span> listas privadas</small>
-                        </div>
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-4 border-bottom">
+                    <div>
+                        <h2 class="mb-1">Estadísticas de <span x-text="nombreUsuario"></span></h2>
+                        <p class="mb-0">Resumen de tu actividad y calificaciones globales en CritiFilms</p>
                     </div>
+                    <button type="button" @click="cerrarSesion()" class="btn btn-danger fw-bold">
+                        Cerrar sesión
+                    </button>
                 </div>
 
-                <div class="col">
-                    <div class="card h-100 text-dark">
-                        <div class="card-body">
-                            <h6 class="text-muted">Tu promedio de puntaje</h6>
-                            <h2 class="display-5 fw-bold mb-1">
-                                <span x-text="stats.promedioUsuario">0</span> <small class="fs-5 text-warning">★</small>
-                            </h2>
-                            <small class="text-muted">Promedio del sitio: <strong x-text="stats.promedioSitio">0</strong> ★</small>
-                        </div>
-                    </div>
-                </div>
+                <!-- Estados de carga y error -->
+                <div x-show="cargando" class="alert alert-secondary py-2">Cargando estadísticas...</div>
+                <div x-show="mensajeError" x-text="mensajeError" class="alert alert-danger py-2"></div>
 
-                <div class="col">
-                    <div class="card h-100 text-dark">
-                        <div class="card-body">
-                            <h6 class="text-muted">Tus reseñas publicadas</h6>
-                            <h2 class="display-5 fw-bold mb-1" x-text="stats.totalResenasUsuario">0</h2>
-                            <small class="text-muted">Total en CritiFilms: <span x-text="stats.totalResenasSitio">0</span> reseñas</small>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Ranking de las películas mejor calificadas -->
-            <div class="card text-dark">
-                <div class="card-header bg-dark text-white">
-                    <h5 class="mb-0">Top 5 películas mejor calificadas en CritiFilms</h5>
-                </div>
-                <div class="card-body">
-                    <template x-if="stats.mejoresPeliculas.length === 0">
-                        <p class="text-muted mb-0">Todavía no hay reseñas registradas en el sitio.</p>
-                    </template>
-
-                    <ul class="list-group list-group-flush">
-                        <template x-for="(peli, index) in stats.mejoresPeliculas" :key="peli._id">
-                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-                                <div>
-                                    <span class="badge bg-primary me-2" x-text="'#' + (index + 1)"></span>
-                                    <strong x-text="peli._id"></strong>
-                                    <small class="text-muted ms-2" x-text="`(${peli.cantidadResenas} reseña${peli.cantidadResenas === 1 ? '' : 's'})`"></small>
+                <!-- Contenido de estadísticas -->
+                <div x-show="!cargando && !mensajeError">
+                    <!-- Tarjetas que contienen el resumen -->
+                    <div class="row row-cols-1 row-cols-md-3 g-4 mb-4">
+                        <div class="col">
+                            <div class="card h-100 text-dark">
+                                <div class="card-body">
+                                    <h6 class="text-muted">Películas en tus listas</h6>
+                                    <h2 class="display-5 fw-bold mb-1" x-text="stats.totalPeliculasEnListas">0</h2>
+                                    <small class="text-muted">En <span x-text="stats.totalListasUsuario">0</span> listas privadas</small>
                                 </div>
-                                <span class="badge bg-warning text-dark fs-6" x-text="Number(peli.promedio).toFixed(1) + ' ★'"></span>
-                            </li>
-                        </template>
-                    </ul>
+                            </div>
+                        </div>
+
+                        <div class="col">
+                            <div class="card h-100 text-dark">
+                                <div class="card-body">
+                                    <h6 class="text-muted">Tu promedio de puntaje</h6>
+                                    <h2 class="display-5 fw-bold mb-1">
+                                        <span x-text="stats.promedioUsuario">0</span> <small class="fs-5 text-warning">★</small>
+                                    </h2>
+                                    <small class="text-muted">Promedio del sitio: <strong x-text="stats.promedioSitio">0</strong> ★</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col">
+                            <div class="card h-100 text-dark">
+                                <div class="card-body">
+                                    <h6 class="text-muted">Tus reseñas publicadas</h6>
+                                    <h2 class="display-5 fw-bold mb-1" x-text="stats.totalResenasUsuario">0</h2>
+                                    <small class="text-muted">Total en CritiFilms: <span x-text="stats.totalResenasSitio">0</span> reseñas</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Ranking de las películas mejor calificadas -->
+                    <div class="card text-dark">
+                        <div class="card-header bg-dark text-white">
+                            <h5 class="mb-0">Top 5 películas mejor calificadas en CritiFilms</h5>
+                        </div>
+                        <div class="card-body">
+                            <template x-if="stats.mejoresPeliculas.length === 0">
+                                <p class="text-muted mb-0">Todavía no hay reseñas registradas en el sitio.</p>
+                            </template>
+
+                            <ul class="list-group list-group-flush">
+                                <template x-for="(peli, index) in stats.mejoresPeliculas" :key="peli._id">
+                                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                        <div>
+                                            <span class="badge bg-primary me-2" x-text="'#' + (index + 1)"></span>
+                                            <strong x-text="peli._id"></strong>
+                                            <small class="text-muted ms-2" x-text="`(${peli.cantidadResenas} reseña${peli.cantidadResenas === 1 ? '' : 's'})`"></small>
+                                        </div>
+                                        <span class="badge bg-warning text-dark fs-6" x-text="Number(peli.promedio).toFixed(1) + ' ★'"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
                 </div>
             </div>
-        </div>
+        </template>
     </main>
-
-    
-
-
-
-
 
     <script>
         function estadisticasApp() {
@@ -110,8 +127,9 @@
 
             return {
                 token: localStorage.getItem("token") || "",
+                sesion: !!localStorage.getItem("token"),
                 nombreUsuario: localStorage.getItem("usuario") || "Usuario",
-                cargando: true,
+                cargando: false,
                 mensajeError: "",
                 stats: {
                     totalPeliculasEnListas: 0,
@@ -123,25 +141,20 @@
                     mejoresPeliculas: []
                 },
 
-                cerrarSesion(mensaje = "") {
+                cerrarSesion() {
                     localStorage.removeItem("token");
                     localStorage.removeItem("usuario");
-                    if (mensaje) {
-                        this.mensajeError = mensaje;
-                        setTimeout(() => {
-                            window.location.href = "perfil.html";
-                        }, 2500);
-                        return;
-                    }
-                    window.location.href = "perfil.html";
+                    this.token = "";
+                    this.sesion = false;
                 },
 
                 async iniciar() {
                     if (!this.token) {
-                        window.location.href = "perfil.html";
+                        this.sesion = false;
                         return;
                     }
 
+                    this.cargando = true;
                     try {
                         const res = await fetch(`${API_URL}/estadisticas`, {
                             headers: {
@@ -150,7 +163,7 @@
                         });
 
                         if (res.status === 401 || res.status === 403) {
-                            this.cerrarSesion("Tu sesión venció. Redirigiendo para volver a iniciar sesión...");
+                            this.cerrarSesion();
                             return;
                         }
 

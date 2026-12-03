@@ -28,11 +28,11 @@
     <link href="https://fonts.googleapis.com/css2?family=Urbanist:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
 </head>
 
-<body x-data="{ sesion: !!localStorage.getItem('token'), cerrarSesion() { localStorage.removeItem('token'); localStorage.removeItem('usuario'); this.sesion = false; } }">
+<body x-data="{ sesion: !!localStorage.getItem('token'), nombreUsuario: localStorage.getItem('usuario') || '', cerrarSesion() { localStorage.removeItem('token'); localStorage.removeItem('usuario'); this.sesion = false; this.nombreUsuario = ''; } }">
     <header class="p-3 mb-3 border-bottom">
         <div class="container-fluid">
 
-            <div class="d-flex flex-wrap align-items-center justify-content-start">
+            <div class="d-flex flex-wrap align-items-center justify-content-start gap-3">
 
                 <!-- Logo / nombre -->
                 <a id="milogo" href="/" class="text-decoration-none order-1 flex-shrink-0 me-3">
@@ -44,8 +44,14 @@
                     </span>
                 </a>
 
+                <!-- Enlace exclusivo de acceso/registro en la barra superior -->
+                <a href="principalHTML/perfil.html?seccion=acceso"
+                    class="text-white text-decoration-none order-2 ms-auto me-2">
+                    <span x-text="sesion ? `Mi cuenta (@${nombreUsuario})` : 'Iniciar sesión / Registrarse'"></span>
+                </a>
+
                 <!-- Foto / menú de usuario -->
-                <div class="dropdown text-end order-2 order-md-3 ms-auto ms-md-0">
+                <div class="dropdown text-end order-3">
 
                     <a href="#"
                         class="d-block link-body-emphasis text-decoration-none dropdown-toggle"
@@ -60,6 +66,7 @@
                     </a>
 
                     <ul class="dropdown-menu text-small">
+                        <li x-show="!sesion"><a class="dropdown-item" href="principalHTML/perfil.html?seccion=acceso">Iniciar sesión / Registrarse</a></li>
                         <li><a class="dropdown-item" href="principalHTML/perfil.html">Mis Listas</a></li>
                         <li><a class="dropdown-item" href="principalHTML/perfil.html?seccion=comunidad">Comunidad</a></li>
                         <li><a class="dropdown-item" href="principalHTML/estadisticas.html">Estadísticas</a></li>
@@ -98,6 +105,7 @@
                 <li><a href="principalHTML/perfil.html">Mis Listas</a></li>
                 <li><a href="principalHTML/perfil.html?seccion=comunidad">Comunidad</a></li>
                 <li><a href="principalHTML/estadisticas.html">Estadísticas</a></li>
+                <li><a href="principalHTML/perfil.html?seccion=acceso" x-text="sesion ? `Mi cuenta (@${nombreUsuario})` : 'Iniciar sesión / Registrarse'"></a></li>
             </ul>
         </div>
     </div>            

@@ -10,7 +10,7 @@
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
 
-<body data-pelicula="El Resplandor de una mente sin recuerdos" x-data="{ sesion: !!localStorage.getItem('token'), cerrarSesion(){ localStorage.removeItem('token'); localStorage.removeItem('usuario'); this.sesion = false; window.location.reload(); } }">
+<body data-pelicula="El Resplandor de una mente sin recuerdos" x-data="{ sesion: !!localStorage.getItem('token'), nombreUsuario: localStorage.getItem('usuario') || '', cerrarSesion(){ localStorage.removeItem('token'); localStorage.removeItem('usuario'); this.sesion = false; this.nombreUsuario = ''; window.location.reload(); } }">
     <nav class="d-flex flex-wrap align-items-center gap-3 p-3 border-bottom border-secondary" style="margin: -40px -20px 0;">
         <a id="milogo" href="../index.html" class="text-white text-decoration-none fw-bold d-flex align-items-center gap-2"><img src="https://cdn.creativefabrica.com/2021/12/16/Movie-Camera-PNG-File-Cute-Clip-Art-Graphics-21814792-1.png" alt="Logo CritiFilms" style="height: 64px; width: auto; margin: -14px 0;">CritiFilms</a>
         <a href="../index.html" class="text-white text-decoration-none">Inicio</a>
@@ -18,6 +18,9 @@
         <a href="../principalHTML/perfil.html" class="text-white text-decoration-none">Mis Listas</a>
         <a href="../principalHTML/perfil.html?seccion=comunidad" class="text-white text-decoration-none">Comunidad</a>
         <a href="../principalHTML/estadisticas.html" class="text-white text-decoration-none">Estadísticas</a>
+        <a href="../principalHTML/perfil.html?seccion=acceso" class="text-white text-decoration-none ms-md-auto">
+            <span x-text="sesion ? `Mi cuenta (@${nombreUsuario})` : 'Iniciar sesión / Registrarse'"></span>
+        </a>
     </nav>
 
     <main class="bloque-principal mt-4 mb-5" x-data="comentarioForm()">
@@ -85,7 +88,7 @@
             </template>
 
             <p x-show="!estaAutenticado" style="display: none; margin-top: 15px;">
-                <a href="../principalHTML/perfil.html">Inicia sesión</a> para ver las reseñas de otros usuarios, comentar y puntuar.
+                <a href="../principalHTML/perfil.html?seccion=acceso">Inicia sesión o regístrate</a> para ver las reseñas de otros usuarios, comentar y puntuar.
             </p>
 
             <div style="margin-top: 30px; border-top: 1px solid black; padding-top: 20px;">

@@ -32,98 +32,153 @@
             Comunidad
         </a>
         <a href="estadisticas.html" class="text-white text-decoration-none">Estadísticas</a>
+        <a
+            href="perfil.html?seccion=acceso"
+            @click.prevent="cambiarPestana('acceso')"
+            class="text-white text-decoration-none ms-md-auto"
+            :class="pestana === 'acceso' ? 'fw-bold text-decoration-underline' : ''"
+        >
+            <span x-text="sesion ? `Mi cuenta (@${nombreUsuario})` : 'Iniciar sesión / Registrarse'"></span>
+        </a>
     </nav>
 
     <main class="bloque-principal mt-4 mb-5">
-        <!-- VISTA 1: USUARIO NO AUTENTICADO -->
-        <template x-if="!sesion">
-            <div class="mx-auto" style="max-width: 460px;">
-                <h2 class="text-center mb-2">Perfil de Usuario</h2>
-                <p class="text-center mb-4">Inicia sesión o regístrate para acceder a tus listas y a la comunidad de CritiFilms</p>
-
-                <div class="btn-group w-100 mb-4" role="group" aria-label="¿Tienes cuenta?">
-                    <button
-                        type="button"
-                        class="btn"
-                        :class="modo === 'login' ? 'btn-primary fw-bold' : 'btn-outline-primary'"
-                        @click="cambiarModo('login')"
-                    >
-                        Iniciar sesión
-                    </button>
-                    <button
-                        type="button"
-                        class="btn"
-                        :class="modo === 'registro' ? 'btn-primary fw-bold' : 'btn-outline-primary'"
-                        @click="cambiarModo('registro')"
-                    >
-                        Registrarse
-                    </button>
+        <!-- AVISO CUANDO NO HAY SESIÓN Y SE ENTRA A MIS LISTAS O COMUNIDAD -->
+        <template x-if="!sesion && pestana !== 'acceso'">
+            <div class="mx-auto text-center py-5" style="max-width: 520px;">
+                <h2 class="mb-3" x-text="pestana === 'comunidad' ? 'Comunidad y Perfiles' : 'Mis Listas Privadas'"></h2>
+                <div class="alert alert-warning text-dark">
+                    <p class="mb-2 fw-bold">Debes registrarte o iniciar sesión para acceder a esta sección.</p>
+                    <p class="mb-0 small">
+                        <span x-text="pestana === 'comunidad'
+                            ? 'Crea una cuenta o inicia sesión para buscar otros usuarios, revisar sus reseñas y seguirlos.'
+                            : 'Crea una cuenta o inicia sesión para crear y administrar tus listas privadas de películas.'"></span>
+                    </p>
                 </div>
-
-                <!-- Formulario de Inicio de Sesión -->
-                <form x-show="modo === 'login'" @submit.prevent="iniciarSesion()">
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Usuario</label>
-                        <input
-                            type="text"
-                            class="form-control"
-                            x-model="formLogin.usuario"
-                            required
-                            placeholder="Ingresa tu nombre de usuario"
-                        >
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Contraseña</label>
-                        <input
-                            type="password"
-                            class="form-control"
-                            x-model="formLogin.clave"
-                            required
-                            placeholder="Ingresa tu contraseña"
-                        >
-                    </div>
-                    <button type="submit" class="btn btn-primary w-100 fw-bold">
-                        Iniciar sesión
-                    </button>
-                </form>
-
-                <!-- Formulario de Registro -->
-                <form x-show="modo === 'registro'" @submit.prevent="registrarUsuario()">
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Elige un usuario (mínimo 3 caracteres)</label>
-                        <input
-                            type="text"
-                            class="form-control"
-                            x-model="formRegistro.usuario"
-                            minlength="3"
-                            maxlength="30"
-                            required
-                            placeholder="Ej: PablitaA01"
-                        >
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Crea una contraseña (mínimo 8 caracteres)</label>
-                        <input
-                            type="password"
-                            class="form-control"
-                            x-model="formRegistro.clave"
-                            minlength="8"
-                            required
-                            placeholder="Mínimo 8 caracteres"
-                        >
-                    </div>
-                    <button type="submit" class="btn btn-success w-100 fw-bold">
-                        Crear cuenta e ingresar
-                    </button>
-                </form>
-
-                <div x-show="mensajeError" x-text="mensajeError" class="alert alert-danger mt-3 py-2"></div>
-                <div x-show="mensajeExito" x-text="mensajeExito" class="alert alert-success mt-3 py-2"></div>
+                <button
+                    type="button"
+                    class="btn btn-primary fw-bold mt-2"
+                    @click="cambiarPestana('acceso')"
+                >
+                    Ir a Iniciar sesión / Registrarse
+                </button>
             </div>
         </template>
 
-        <!-- VISTA 2: USUARIO AUTENTICADO -->
-        <template x-if="sesion">
+        <!-- PESTAÑA EXCLUSIVA: INICIAR SESIÓN O REGISTRARSE -->
+        <template x-if="pestana === 'acceso'">
+            <div class="mx-auto" style="max-width: 460px;">
+                <template x-if="!sesion">
+                    <div>
+                        <h2 class="text-center mb-2">Acceso a CritiFilms</h2>
+                        <p class="text-center mb-4">Inicia sesión o regístrate para comentar, crear listas, ver estadísticas y participar en la comunidad</p>
+
+                        <div class="btn-group w-100 mb-4" role="group" aria-label="¿Tienes cuenta?">
+                            <button
+                                type="button"
+                                class="btn"
+                                :class="modo === 'login' ? 'btn-primary fw-bold' : 'btn-outline-primary'"
+                                @click="cambiarModo('login')"
+                            >
+                                Iniciar sesión
+                            </button>
+                            <button
+                                type="button"
+                                class="btn"
+                                :class="modo === 'registro' ? 'btn-primary fw-bold' : 'btn-outline-primary'"
+                                @click="cambiarModo('registro')"
+                            >
+                                Registrarse
+                            </button>
+                        </div>
+
+                        <!-- Formulario de Inicio de Sesión -->
+                        <form x-show="modo === 'login'" @submit.prevent="iniciarSesion()">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Usuario</label>
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    x-model="formLogin.usuario"
+                                    required
+                                    placeholder="Ingresa tu nombre de usuario"
+                                >
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Contraseña</label>
+                                <input
+                                    type="password"
+                                    class="form-control"
+                                    x-model="formLogin.clave"
+                                    required
+                                    placeholder="Ingresa tu contraseña"
+                                >
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100 fw-bold">
+                                Iniciar sesión
+                            </button>
+                        </form>
+
+                        <!-- Formulario de Registro -->
+                        <form x-show="modo === 'registro'" @submit.prevent="registrarUsuario()">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Elige un usuario (mínimo 3 caracteres)</label>
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    x-model="formRegistro.usuario"
+                                    minlength="3"
+                                    maxlength="30"
+                                    required
+                                    placeholder="Ej: PablitaA01"
+                                >
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Crea una contraseña (mínimo 8 caracteres)</label>
+                                <input
+                                    type="password"
+                                    class="form-control"
+                                    x-model="formRegistro.clave"
+                                    minlength="8"
+                                    required
+                                    placeholder="Mínimo 8 caracteres"
+                                >
+                            </div>
+                            <button type="submit" class="btn btn-success w-100 fw-bold">
+                                Crear cuenta e ingresar
+                            </button>
+                        </form>
+
+                        <div x-show="mensajeError" x-text="mensajeError" class="alert alert-danger mt-3 py-2"></div>
+                        <div x-show="mensajeExito" x-text="mensajeExito" class="alert alert-success mt-3 py-2"></div>
+                    </div>
+                </template>
+
+                <template x-if="sesion">
+                    <div class="text-center py-4">
+                        <h2 class="mb-2">Sesión iniciada</h2>
+                        <p class="mb-4">Has iniciado sesión como <strong>@<span x-text="nombreUsuario"></span></strong>.</p>
+                        <div class="d-flex flex-wrap justify-content-center gap-2 mb-4">
+                            <button type="button" class="btn btn-primary fw-bold" @click="cambiarPestana('listas')">
+                                Ir a Mis Listas
+                            </button>
+                            <button type="button" class="btn btn-outline-light fw-bold" @click="cambiarPestana('comunidad')">
+                                Ir a Comunidad
+                            </button>
+                            <a href="estadisticas.html" class="btn btn-outline-light fw-bold">
+                                Ir a Estadísticas
+                            </a>
+                        </div>
+                        <button type="button" @click="cerrarSesion()" class="btn btn-danger fw-bold">
+                            Cerrar sesión
+                        </button>
+                    </div>
+                </template>
+            </div>
+        </template>
+
+        <!-- VISTA 2: USUARIO AUTENTICADO (MIS LISTAS Y COMUNIDAD) -->
+        <template x-if="sesion && pestana !== 'acceso'">
             <div>
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-4 border-bottom">
                     <div>
@@ -475,7 +530,12 @@
         function perfilApp() {
             const API_URL = "/api";
             const params = new URLSearchParams(window.location.search);
-            const seccionInicial = params.get("seccion") === "comunidad" ? "comunidad" : "listas";
+            const seccionParam = params.get("seccion");
+            const seccionInicial = seccionParam === "comunidad"
+                ? "comunidad"
+                : seccionParam === "acceso"
+                    ? "acceso"
+                    : "listas";
 
             return {
                 sesion: !!localStorage.getItem("token"),
@@ -516,7 +576,9 @@
 
                     const nuevaUrl = nuevaPestana === "comunidad"
                         ? "perfil.html?seccion=comunidad"
-                        : "perfil.html";
+                        : nuevaPestana === "acceso"
+                            ? "perfil.html?seccion=acceso"
+                            : "perfil.html";
                     window.history.replaceState({}, "", nuevaUrl);
                 },
 
@@ -651,6 +713,14 @@
                             headers: this.headersAuth(),
                             body: JSON.stringify({ nombre: this.nuevaLista })
                         });
+
+                        if (res.status === 401 || res.status === 403) {
+                            this.sesionExpirada();
+                            return;
+                        }
+
+
+
                         const data = await res.json();
                         if (!res.ok) throw new Error(data.mensaje || "No se pudo crear la lista.");
 
@@ -673,6 +743,12 @@
                             headers: this.headersAuth(),
                             body: JSON.stringify({ titulo })
                         });
+
+                        if (res.status === 401 || res.status === 403) {
+                            this.sesionExpirada();
+                            return;
+                        }
+                        
                         const data = await res.json();
                         if (!res.ok) throw new Error(data.mensaje || "No se pudo añadir la película.");
 
@@ -691,6 +767,12 @@
                             method: "DELETE",
                             headers: this.headersAuth()
                         });
+
+                        if (res.status === 401 || res.status === 403) {
+                            this.sesionExpirada();
+                            return;
+                        }
+
                         const data = await res.json();
                         if (res.ok) {
                             this.listas = this.listas.map((l) => (l._id === listaId ? data.lista : l));
@@ -708,6 +790,13 @@
                             method: "DELETE",
                             headers: this.headersAuth()
                         });
+
+                        if (res.status === 401 || res.status === 403) {
+                            this.sesionExpirada();
+                            return;
+                        }
+
+
                         if (res.ok) {
                             this.listas = this.listas.filter((l) => l._id !== listaId);
                             this.mensajeExito = "Lista eliminada.";
