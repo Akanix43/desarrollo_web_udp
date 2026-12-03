@@ -16,6 +16,14 @@
         <a href="../index.html" class="text-white text-decoration-none">Inicio</a>
         <a href="catalogo.html" class="text-white text-decoration-none">Catálogo</a>
         <a
+            href="perfil.html?seccion=perfil"
+            @click.prevent="cambiarPestana('perfil')"
+            class="text-white text-decoration-none"
+            :class="pestana === 'perfil' ? 'fw-bold text-decoration-underline' : ''"
+        >
+            Mi Perfil
+        </a>
+        <a
             href="perfil.html"
             @click.prevent="cambiarPestana('listas')"
             class="text-white text-decoration-none"
@@ -43,16 +51,14 @@
     </nav>
 
     <main class="bloque-principal mt-4 mb-5">
-        <!-- AVISO CUANDO NO HAY SESIÓN Y SE ENTRA A MIS LISTAS O COMUNIDAD -->
+        <!-- AVISO CUANDO NO HAY SESIÓN Y SE ENTRA A SECCIONES PRIVADAS -->
         <template x-if="!sesion && pestana !== 'acceso'">
             <div class="mx-auto text-center py-5" style="max-width: 520px;">
-                <h2 class="mb-3" x-text="pestana === 'comunidad' ? 'Comunidad y Perfiles' : 'Mis Listas Privadas'"></h2>
+                <h2 class="mb-3" x-text="tituloSeccionPrivada()"></h2>
                 <div class="alert alert-warning text-dark">
                     <p class="mb-2 fw-bold">Debes registrarte o iniciar sesión para acceder a esta sección.</p>
                     <p class="mb-0 small">
-                        <span x-text="pestana === 'comunidad'
-                            ? 'Crea una cuenta o inicia sesión para buscar otros usuarios, revisar sus reseñas y seguirlos.'
-                            : 'Crea una cuenta o inicia sesión para crear y administrar tus listas privadas de películas.'"></span>
+                        <span x-text="descripcionSeccionPrivada()"></span>
                     </p>
                 </div>
                 <button
@@ -159,7 +165,10 @@
                         <h2 class="mb-2">Sesión iniciada</h2>
                         <p class="mb-4">Has iniciado sesión como <strong>@<span x-text="nombreUsuario"></span></strong>.</p>
                         <div class="d-flex flex-wrap justify-content-center gap-2 mb-4">
-                            <button type="button" class="btn btn-primary fw-bold" @click="cambiarPestana('listas')">
+                            <button type="button" class="btn btn-primary fw-bold" @click="cambiarPestana('perfil')">
+                                Ir a Mi Perfil
+                            </button>
+                            <button type="button" class="btn btn-outline-light fw-bold" @click="cambiarPestana('listas')">
                                 Ir a Mis Listas
                             </button>
                             <button type="button" class="btn btn-outline-light fw-bold" @click="cambiarPestana('comunidad')">
@@ -177,16 +186,16 @@
             </div>
         </template>
 
-        <!-- VISTA 2: USUARIO AUTENTICADO (MIS LISTAS Y COMUNIDAD) -->
+        <!-- VISTA 2: USUARIO AUTENTICADO (MI PERFIL, MIS LISTAS Y COMUNIDAD) -->
         <template x-if="sesion && pestana !== 'acceso'">
             <div>
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-4 border-bottom">
                     <div>
                         <h2 class="mb-1">
-                            <span x-text="pestana === 'comunidad' ? 'Comunidad y Perfiles' : 'Mis Listas Privadas'"></span>
+                            <span x-text="tituloSeccionAutenticada()"></span>
                             <small class="fs-6 opacity-75">· @<span x-text="nombreUsuario"></span></small>
                         </h2>
-                        <p class="mb-0" x-text="pestana === 'comunidad' ? 'Busca otros usuarios, revisa sus reseñas y síguelos' : 'Administra tus listas privadas de películas (solo tú puedes verlas y editarlas)'"></p>
+                        <p class="mb-0" x-text="descripcionSeccionAutenticada()"></p>
                     </div>
                     <button type="button" @click="cerrarSesion()" class="btn btn-danger fw-bold">
                         Cerrar sesión
@@ -195,6 +204,137 @@
 
                 <div x-show="mensajeError" x-text="mensajeError" class="alert alert-danger py-2"></div>
                 <div x-show="mensajeExito" x-text="mensajeExito" class="alert alert-success py-2"></div>
+
+                <!-- SECCIÓN 0: CONSULTAR Y MODIFICAR MI PERFIL -->
+                <div x-show="pestana === 'perfil'">
+                    <div class="card text-dark">
+                        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                            <strong>Mi Perfil</strong>
+                            <button
+                                type="button"
+                                class="btn btn-sm"
+                                :class="editandoPerfil ? 'btn-outline-light' : 'btn-primary fw-bold'"
+                                @click="alternarEdicionPerfil()"
+                            >
+                                <span x-text="editandoPerfil ? 'Cancelar edición' : 'Editar perfil'"></span>
+                            </button>
+                        </div>
+
+                        <div class="card-body d-block">
+                            <!-- Modo consulta -->
+                            <template x-if="!editandoPerfil">
+                                <div class="d-flex flex-column flex-md-row align-items-start gap-4">
+                                    <img
+                                        :src="perfil.avatar || avatarPorDefecto"
+                                        :alt="`Foto de perfil de ${nombreUsuario}`"
+                                        style="width: 110px; height: 110px; object-fit: cover; border-radius: 50%; border: 2px solid #333; flex-shrink: 0;"
+                                    >
+                                    <div class="flex-grow-1">
+                                        <h4 class="mb-1" x-text="perfil.nombreMostrar || nombreUsuario"></h4>
+                                        <p class="text-muted small mb-2">@<span x-text="nombreUsuario"></span></p>
+                                        <p class="mb-3" x-text="perfil.biografia ? perfil.biografia : 'Aún no has agregado una biografía.'"></p>
+
+                                        <h6 class="fw-bold mb-2">Películas favoritas</h6>
+                                        <template x-if="!perfil.peliculasFavoritas || perfil.peliculasFavoritas.length === 0">
+                                            <p class="text-muted small mb-0">No has seleccionado películas favoritas todavía.</p>
+                                        </template>
+                                        <div class="d-flex flex-wrap gap-1" x-show="perfil.peliculasFavoritas && perfil.peliculasFavoritas.length > 0">
+                                            <template x-for="fav in perfil.peliculasFavoritas" :key="fav">
+                                                <span class="badge bg-primary" x-text="fav"></span>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+
+                            <!-- Modo edición -->
+                            <template x-if="editandoPerfil">
+                                <form @submit.prevent="guardarPerfil()">
+                                    <div class="row g-4">
+                                        <div class="col-12 col-md-4 text-center">
+                                            <img
+                                                :src="formPerfil.avatar || avatarPorDefecto"
+                                                alt="Vista previa de foto de perfil"
+                                                class="mb-2"
+                                                style="width: 120px; height: 120px; object-fit: cover; border-radius: 50%; border: 2px solid #333;"
+                                            >
+                                            <div class="mb-2">
+                                                <label class="form-label small fw-bold d-block">Cambiar foto de perfil</label>
+                                                <input
+                                                    type="file"
+                                                    class="form-control form-control-sm"
+                                                    accept="image/jpeg,image/png,image/webp"
+                                                    @change="manejarArchivoAvatar($event)"
+                                                >
+                                            </div>
+                                            <button
+                                                type="button"
+                                                class="btn btn-sm btn-outline-secondary"
+                                                @click="formPerfil.avatar = avatarPorDefecto"
+                                            >
+                                                Quitar foto personalizada
+                                            </button>
+                                        </div>
+
+                                        <div class="col-12 col-md-8">
+                                            <div class="mb-3">
+                                                <label class="form-label fw-bold">Nombre para mostrar</label>
+                                                <input
+                                                    type="text"
+                                                    class="form-control"
+                                                    x-model="formPerfil.nombreMostrar"
+                                                    maxlength="60"
+                                                    placeholder="Cómo quieres que se muestre tu nombre"
+                                                >
+                                            </div>
+
+                                            <div class="mb-3">
+                                                <label class="form-label fw-bold">Biografía</label>
+                                                <textarea
+                                                    class="form-control"
+                                                    rows="3"
+                                                    maxlength="300"
+                                                    x-model="formPerfil.biografia"
+                                                    placeholder="Cuéntale a la comunidad qué géneros, directores o películas te gustan..."
+                                                ></textarea>
+                                                <div class="form-text text-end">
+                                                    <span x-text="(formPerfil.biografia || '').length"></span> / 300
+                                                </div>
+                                            </div>
+
+                                            <div class="mb-3">
+                                                <label class="form-label fw-bold d-block">Películas favoritas</label>
+                                                <div class="border rounded p-2" style="max-height: 170px; overflow-y: auto;">
+                                                    <template x-for="p in catalogoPeliculas" :key="p.id">
+                                                        <div class="form-check">
+                                                            <input
+                                                                class="form-check-input"
+                                                                type="checkbox"
+                                                                :id="`fav-${p.id}`"
+                                                                :value="p.titulo"
+                                                                x-model="formPerfil.peliculasFavoritas"
+                                                            >
+                                                            <label class="form-check-label small" :for="`fav-${p.id}`" x-text="`${p.titulo} (${p.anio})`"></label>
+                                                        </div>
+                                                    </template>
+                                                </div>
+                                            </div>
+
+                                            <div class="d-flex gap-2">
+                                                <button type="submit" class="btn btn-success fw-bold" :disabled="guardandoPerfil">
+                                                    <span x-text="guardandoPerfil ? 'Guardando...' : 'Guardar cambios'"></span>
+                                                </button>
+                                                <button type="button" class="btn btn-secondary" @click="alternarEdicionPerfil()">
+                                                    Cancelar
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </form>
+                            </template>
+                        </div>
+                    </div>
+                </div>
 
                 <!-- SECCIÓN A: MIS LISTAS PRIVADAS -->
                 <div x-show="pestana === 'listas'">
@@ -381,7 +521,8 @@
                                             >
                                                 <div class="overflow-hidden">
                                                     <div class="fw-bold text-truncate">
-                                                        <span x-text="u.usuario"></span>
+                                                        <span x-text="u.nombreMostrar || u.usuario"></span>
+                                                        <small class="text-muted fw-normal">@<span x-text="u.usuario"></span></small>
                                                         <span x-show="u.esMio" class="badge bg-info text-dark ms-1">Tú</span>
                                                     </div>
                                                     <small class="text-muted">
@@ -438,15 +579,21 @@
                             <template x-if="!cargandoPerfilExterno && perfilSeleccionado">
                                 <div class="card text-dark">
                                     <div class="card-header bg-dark text-white d-flex flex-wrap justify-content-between align-items-center gap-2">
-                                        <div>
-                                            <h5 class="mb-0">
-                                                @<span x-text="perfilSeleccionado.usuario"></span>
-                                            </h5>
-                                            <small class="text-light opacity-75">
-                                                <span x-text="perfilSeleccionado.totalSeguidores"></span>
-                                                <span x-text="perfilSeleccionado.totalSeguidores === 1 ? 'seguidor' : 'seguidores'"></span> ·
-                                                <span x-text="perfilSeleccionado.totalSeguidos"></span> seguidos
-                                            </small>
+                                        <div class="d-flex align-items-center gap-3">
+                                            <img
+                                                :src="perfilSeleccionado.avatar || avatarPorDefecto"
+                                                :alt="perfilSeleccionado.usuario"
+                                                style="width: 48px; height: 48px; object-fit: cover; border-radius: 50%;"
+                                            >
+                                            <div>
+                                                <h5 class="mb-0" x-text="perfilSeleccionado.nombreMostrar || perfilSeleccionado.usuario"></h5>
+                                                <small class="text-light opacity-75">
+                                                    @<span x-text="perfilSeleccionado.usuario"></span> ·
+                                                    <span x-text="perfilSeleccionado.totalSeguidores"></span>
+                                                    <span x-text="perfilSeleccionado.totalSeguidores === 1 ? 'seguidor' : 'seguidores'"></span> ·
+                                                    <span x-text="perfilSeleccionado.totalSeguidos"></span> seguidos
+                                                </small>
+                                            </div>
                                         </div>
 
                                         <template x-if="!perfilSeleccionado.esMio">
@@ -462,6 +609,13 @@
                                     </div>
 
                                     <div class="card-body d-block">
+                                        <p class="small mb-2" x-show="perfilSeleccionado.biografia" x-text="perfilSeleccionado.biografia"></p>
+                                        <div class="d-flex flex-wrap gap-1 mb-3" x-show="perfilSeleccionado.peliculasFavoritas && perfilSeleccionado.peliculasFavoritas.length > 0">
+                                            <template x-for="fav in (perfilSeleccionado.peliculasFavoritas || [])" :key="fav">
+                                                <span class="badge bg-primary" x-text="fav"></span>
+                                            </template>
+                                        </div>
+
                                         <!-- Reseñas del usuario -->
                                         <h6 class="fw-bold border-bottom pb-2 mb-3">
                                             Reseñas publicadas (<span x-text="perfilSeleccionado.resenas.length"></span>)
@@ -529,21 +683,39 @@
     <script>
         function perfilApp() {
             const API_URL = "/api";
+            const AVATAR_POR_DEFECTO = "https://cdn.creativefabrica.com/2021/12/16/Movie-Camera-PNG-File-Cute-Clip-Art-Graphics-21814792-1.png";
             const params = new URLSearchParams(window.location.search);
             const seccionParam = params.get("seccion");
             const seccionInicial = seccionParam === "comunidad"
                 ? "comunidad"
                 : seccionParam === "acceso"
                     ? "acceso"
-                    : "listas";
+                    : seccionParam === "perfil"
+                        ? "perfil"
+                        : "listas";
 
             return {
                 sesion: !!localStorage.getItem("token"),
                 nombreUsuario: localStorage.getItem("usuario") || "Usuario",
+                avatarPorDefecto: AVATAR_POR_DEFECTO,
                 modo: "login",
                 pestana: seccionInicial,
                 formLogin: { usuario: "", clave: "" },
                 formRegistro: { usuario: "", clave: "" },
+                perfil: {
+                    nombreMostrar: "",
+                    biografia: "",
+                    avatar: AVATAR_POR_DEFECTO,
+                    peliculasFavoritas: []
+                },
+                formPerfil: {
+                    nombreMostrar: "",
+                    biografia: "",
+                    avatar: AVATAR_POR_DEFECTO,
+                    peliculasFavoritas: []
+                },
+                editandoPerfil: false,
+                guardandoPerfil: false,
                 catalogoPeliculas: [],
                 listas: [],
                 nuevaLista: "",
@@ -559,8 +731,36 @@
                 async iniciar() {
                     await this.cargarCatalogo();
                     if (this.sesion) {
-                        await this.cargarListas();
+                        await Promise.all([this.cargarMiPerfil(), this.cargarListas()]);
                     }
+                },
+
+                tituloSeccionPrivada() {
+                    if (this.pestana === "comunidad") return "Comunidad y Perfiles";
+                    if (this.pestana === "perfil") return "Mi Perfil";
+                    return "Mis Listas Privadas";
+                },
+
+                descripcionSeccionPrivada() {
+                    if (this.pestana === "comunidad") {
+                        return "Crea una cuenta o inicia sesión para buscar otros usuarios, revisar sus reseñas y seguirlos.";
+                    }
+                    if (this.pestana === "perfil") {
+                        return "Crea una cuenta o inicia sesión para consultar y editar tu nombre visible, biografía, foto y películas favoritas.";
+                    }
+                    return "Crea una cuenta o inicia sesión para crear y administrar tus listas privadas de películas.";
+                },
+
+                tituloSeccionAutenticada() {
+                    if (this.pestana === "comunidad") return "Comunidad y Perfiles";
+                    if (this.pestana === "perfil") return "Mi Perfil";
+                    return "Mis Listas Privadas";
+                },
+
+                descripcionSeccionAutenticada() {
+                    if (this.pestana === "comunidad") return "Busca otros usuarios, revisa sus reseñas y síguelos";
+                    if (this.pestana === "perfil") return "Consulta y actualiza tu información de perfil";
+                    return "Administra tus listas privadas de películas (solo tú puedes verlas y editarlas)";
                 },
 
                 cambiarModo(nuevoModo) {
@@ -578,8 +778,138 @@
                         ? "perfil.html?seccion=comunidad"
                         : nuevaPestana === "acceso"
                             ? "perfil.html?seccion=acceso"
-                            : "perfil.html";
+                            : nuevaPestana === "perfil"
+                                ? "perfil.html?seccion=perfil"
+                                : "perfil.html";
                     window.history.replaceState({}, "", nuevaUrl);
+                },
+
+                async cargarMiPerfil() {
+                    try {
+                        const res = await fetch(`${API_URL}/perfil`, {
+                            headers: this.headersAuth()
+                        });
+                        if (res.status === 401 || res.status === 403) {
+                            this.sesionExpirada();
+                            return;
+                        }
+                        if (!res.ok) return;
+                        const data = await res.json();
+                        const p = data.perfil || data;
+                        this.perfil = {
+                            nombreMostrar: p.nombreMostrar || this.nombreUsuario,
+                            biografia: p.biografia || "",
+                            avatar: p.avatar || AVATAR_POR_DEFECTO,
+                            peliculasFavoritas: Array.isArray(p.peliculasFavoritas) ? p.peliculasFavoritas : []
+                        };
+                    } catch (e) {
+                        console.error("Error cargando perfil:", e);
+                    }
+                },
+
+                alternarEdicionPerfil() {
+                    this.mensajeError = "";
+                    this.mensajeExito = "";
+                    if (!this.editandoPerfil) {
+                        this.formPerfil = {
+                            nombreMostrar: this.perfil.nombreMostrar || this.nombreUsuario,
+                            biografia: this.perfil.biografia || "",
+                            avatar: this.perfil.avatar || AVATAR_POR_DEFECTO,
+                            peliculasFavoritas: [...(this.perfil.peliculasFavoritas || [])]
+                        };
+                        this.editandoPerfil = true;
+                    } else {
+                        this.editandoPerfil = false;
+                    }
+                },
+
+                manejarArchivoAvatar(event) {
+                    const file = event.target.files && event.target.files[0];
+                    if (!file) return;
+
+                    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+                        this.mensajeError = "Selecciona una imagen en formato JPG, PNG o WEBP.";
+                        return;
+                    }
+                    if (file.size > 2 * 1024 * 1024) {
+                        this.mensajeError = "La imagen debe pesar máximo 2 MB.";
+                        return;
+                    }
+
+                    this.mensajeError = "";
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        const img = new Image();
+                        img.onload = () => {
+                            const maxSize = 256;
+                            const canvas = document.createElement("canvas");
+                            let width = img.width;
+                            let height = img.height;
+
+                            if (width > height) {
+                                if (width > maxSize) {
+                                    height = Math.round((height * maxSize) / width);
+                                    width = maxSize;
+                                }
+                            } else if (height > maxSize) {
+                                width = Math.round((width * maxSize) / height);
+                                height = maxSize;
+                            }
+
+                            canvas.width = width;
+                            canvas.height = height;
+                            const ctx = canvas.getContext("2d");
+                            ctx.drawImage(img, 0, 0, width, height);
+                            this.formPerfil.avatar = canvas.toDataURL("image/webp", 0.82);
+                        };
+                        img.src = reader.result;
+                    };
+                    reader.readAsDataURL(file);
+                },
+
+                async guardarPerfil() {
+                    this.mensajeError = "";
+                    this.mensajeExito = "";
+                    this.guardandoPerfil = true;
+                    try {
+                        const payload = {
+                            nombreMostrar: (this.formPerfil.nombreMostrar || "").trim(),
+                            biografia: (this.formPerfil.biografia || "").trim(),
+                            avatar: this.formPerfil.avatar || AVATAR_POR_DEFECTO,
+                            peliculasFavoritas: this.formPerfil.peliculasFavoritas || []
+                        };
+
+                        const res = await fetch(`${API_URL}/perfil`, {
+                            method: "PUT",
+                            headers: this.headersAuth(),
+                            body: JSON.stringify(payload)
+                        });
+
+                        if (res.status === 401 || res.status === 403) {
+                            this.sesionExpirada();
+                            return;
+                        }
+
+                        const texto = await res.text();
+                        const data = texto ? JSON.parse(texto) : {};
+                        if (!res.ok) throw new Error(data.mensaje || "No se pudo actualizar el perfil.");
+
+                        const actualizado = data.perfil || data;
+                        this.perfil = {
+                            nombreMostrar: actualizado.nombreMostrar ?? payload.nombreMostrar,
+                            biografia: actualizado.biografia ?? payload.biografia,
+                            avatar: actualizado.avatar ?? payload.avatar,
+                            peliculasFavoritas: Array.isArray(actualizado.peliculasFavoritas)
+                                ? actualizado.peliculasFavoritas
+                                : payload.peliculasFavoritas
+                        };
+                        this.editandoPerfil = false;
+                        this.mensajeExito = "Perfil actualizado con éxito.";
+                    } catch (err) {
+                        this.mensajeError = err.message;
+                    } finally {
+                        this.guardandoPerfil = false;
+                    }
                 },
 
                 async cargarCatalogo() {
@@ -632,7 +962,7 @@
                         this.nombreUsuario = data.usuario;
                         this.formLogin = { usuario: "", clave: "" };
                         this.sesion = true;
-                        await this.cargarListas();
+                        await Promise.all([this.cargarMiPerfil(), this.cargarListas()]);
                     } catch (err) {
                         this.mensajeError = err.message;
                     }
@@ -657,7 +987,7 @@
                         this.formRegistro = { usuario: "", clave: "" };
                         this.sesion = true;
                         this.mensajeExito = "¡Cuenta creada con éxito!";
-                        await this.cargarListas();
+                        await Promise.all([this.cargarMiPerfil(), this.cargarListas()]);
                     } catch (err) {
                         this.mensajeError = err.message;
                     }
@@ -668,6 +998,13 @@
                     localStorage.removeItem("usuario");
                     this.sesion = false;
                     this.listas = [];
+                    this.perfil = {
+                        nombreMostrar: "",
+                        biografia: "",
+                        avatar: AVATAR_POR_DEFECTO,
+                        peliculasFavoritas: []
+                    };
+                    this.editandoPerfil = false;
                     this.busquedaUsuario = "";
                     this.usuariosComunidad = [];
                     this.perfilSeleccionado = null;
@@ -719,8 +1056,6 @@
                             return;
                         }
 
-
-
                         const data = await res.json();
                         if (!res.ok) throw new Error(data.mensaje || "No se pudo crear la lista.");
 
@@ -748,7 +1083,7 @@
                             this.sesionExpirada();
                             return;
                         }
-                        
+
                         const data = await res.json();
                         if (!res.ok) throw new Error(data.mensaje || "No se pudo añadir la película.");
 
@@ -795,7 +1130,6 @@
                             this.sesionExpirada();
                             return;
                         }
-
 
                         if (res.ok) {
                             this.listas = this.listas.filter((l) => l._id !== listaId);

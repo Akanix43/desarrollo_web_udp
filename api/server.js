@@ -12,7 +12,7 @@ if (!process.env.JWT_SECRET) {
 }
 
 const app = express();
-app.use(express.json({ limit: "20kb" }));
+app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.join(__dirname, "..")));
 
 app.use((req, res, next) => {
@@ -30,6 +30,8 @@ const HOST = process.env.HOST || "127.0.0.1";
 const URI = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017";
 const DB_NAME = process.env.DB_NAME || "curso_web";
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "2h";
+const AVATAR_POR_DEFECTO =
+  "https://cdn.creativefabrica.com/2021/12/16/Movie-Camera-PNG-File-Cute-Clip-Art-Graphics-21814792-1.png";
 
 const cliente = new MongoClient(URI);
 let usuarios;
@@ -86,6 +88,10 @@ app.post("/api/registro", async (req, res) => {
     const resultado = await usuarios.insertOne({
       usuario,
       usuarioNormalizado,
+      nombreMostrar: usuario,
+      biografia: "",
+      avatar: AVATAR_POR_DEFECTO,
+      peliculasFavoritas: [],
       claveHash,
       activo: true,
       creadoEn: new Date()
@@ -150,15 +156,130 @@ app.get("/api/perfil", verificarJWT, async (req, res) => {
   try {
     const persona = await usuarios.findOne(
       { _id: new ObjectId(req.usuario.id) },
-      { projection: { usuario: 1, activo: 1, creadoEn: 1, _id: 0 } }
+      {
+        projection: {
+          usuario: 1,
+          nombreMostrar: 1,
+          biografia: 1,
+          avatar: 1,
+          peliculasFavoritas: 1,
+          activo: 1,
+          creadoEn: 1,
+          _id: 0
+        }
+      }
     );
     if (!persona) {
       return res.status(404).json({ mensaje: "Usuario no encontrado." });
     }
-    res.json(persona);
+    res.json({
+      usuario: persona.usuario,
+      nombreMostrar: persona.nombreMostrar || persona.usuario,
+      biografia: persona.biografia || "",
+      avatar: persona.avatar || AVATAR_POR_DEFECTO,
+      peliculasFavoritas: Array.isArray(persona.peliculasFavoritas)
+        ? persona.peliculasFavoritas
+        : [],
+      activo: persona.activo,
+      creadoEn: persona.creadoEn
+    });
   } catch (error) {
     console.error("GET /api/perfil:", error.message);
     res.status(500).json({ mensaje: "No se pudo obtener el perfil." });
+  }
+});
+
+app.put("/api/perfil", verificarJWT, async (req, res) => {
+  try {
+    const nombreMostrarRaw = String(req.body?.nombreMostrar ?? "").trim();
+    const biografiaRaw = String(req.body?.biografia ?? "").trim();
+    const avatarRaw = String(req.body?.avatar ?? "").trim();
+    const favoritasRaw = Array.isArray(req.body?.peliculasFavoritas)
+      ? req.body.peliculasFavoritas
+      : [];
+
+    if (nombreMostrarRaw.length > 60) {
+      return res.status(400).json({
+        mensaje: "El nombre para mostrar no puede superar los 60 caracteres."
+      });
+    }
+
+    if (biografiaRaw.length > 300) {
+      return res.status(400).json({
+        mensaje: "La biografía no puede superar los 300 caracteres."
+      });
+    }
+
+    let avatarValido = AVATAR_POR_DEFECTO;
+    if (avatarRaw) {
+      const esDataUrlImagen = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(avatarRaw);
+      const esUrlSegura = /^https?:\/\/[^\s"'<>]+$/i.test(avatarRaw);
+
+      if (!esDataUrlImagen && !esUrlSegura) {
+        return res.status(400).json({
+          mensaje: "El formato de la foto de perfil no es válido."
+        });
+      }
+      if (avatarRaw.length > 750000) {
+        return res.status(400).json({
+          mensaje: "La imagen de perfil excede el tamaño permitido."
+        });
+      }
+      avatarValido = avatarRaw;
+    }
+
+    const catalogo = obtenerCatalogoValido();
+    const titulosValidos = new Set(catalogo.map((p) => p.titulo));
+    const peliculasFavoritas = [...new Set(
+      favoritasRaw
+        .map((item) => String(item || "").trim())
+        .filter((titulo) => titulosValidos.has(titulo))
+    )];
+
+    const nombreMostrar = nombreMostrarRaw || req.usuario.usuario;
+
+    await usuarios.updateOne(
+      { _id: new ObjectId(req.usuario.id) },
+      {
+        $set: {
+          nombreMostrar,
+          biografia: biografiaRaw,
+          avatar: avatarValido,
+          peliculasFavoritas,
+          actualizadoEn: new Date()
+        }
+      }
+    );
+
+    const actualizado = await usuarios.findOne(
+      { _id: new ObjectId(req.usuario.id) },
+      {
+        projection: {
+          usuario: 1,
+          nombreMostrar: 1,
+          biografia: 1,
+          avatar: 1,
+          peliculasFavoritas: 1,
+          _id: 0
+        }
+      }
+    );
+
+    res.json({
+      mensaje: "Perfil actualizado correctamente.",
+      perfil: {
+        usuario: actualizado.usuario,
+        nombreMostrar: actualizado.nombreMostrar || actualizado.usuario,
+        biografia: actualizado.biografia || "",
+        avatar: actualizado.avatar || AVATAR_POR_DEFECTO,
+        peliculasFavoritas: Array.isArray(actualizado.peliculasFavoritas)
+          ? actualizado.peliculasFavoritas
+          : []
+      }
+    });
+  } catch (error) {
+    console.error("PUT /api/perfil:", error.message);
+    res.status(500).json({ mensaje: "No se pudo actualizar el perfil." });
   }
 });
 
@@ -176,6 +297,8 @@ app.get("/api/usuarios", verificarJWT, async (req, res) => {
       .find(filtro, {
         projection: {
           usuario: 1,
+          nombreMostrar: 1,
+          avatar: 1,
           creadoEn: 1,
           seguidores: 1,
           seguidos: 1,
@@ -188,6 +311,8 @@ app.get("/api/usuarios", verificarJWT, async (req, res) => {
 
     const resultado = encontrados.map((u) => ({
       usuario: u.usuario,
+      nombreMostrar: u.nombreMostrar || u.usuario,
+      avatar: u.avatar || AVATAR_POR_DEFECTO,
       creadoEn: u.creadoEn,
       totalSeguidores: Array.isArray(u.seguidores) ? u.seguidores.length : 0,
       loSigo: Array.isArray(u.seguidores) && u.seguidores.includes(req.usuario.id),
@@ -248,6 +373,12 @@ app.get("/api/usuarios/:usuario", verificarJWT, async (req, res) => {
 
     res.json({
       usuario: persona.usuario,
+      nombreMostrar: persona.nombreMostrar || persona.usuario,
+      biografia: persona.biografia || "",
+      avatar: persona.avatar || AVATAR_POR_DEFECTO,
+      peliculasFavoritas: Array.isArray(persona.peliculasFavoritas)
+        ? persona.peliculasFavoritas
+        : [],
       creadoEn: persona.creadoEn,
       esMio: usuarioIdObjetivo === req.usuario.id,
       totalSeguidores: Array.isArray(persona.seguidores) ? persona.seguidores.length : 0,
@@ -356,13 +487,13 @@ app.post("/api/resenas", verificarJWT, async (req, res) => {
     const comentario = String(req.body?.comentario || "").trim();
     const puntaje = Number(req.body?.puntaje);
 
-      if (!pelicula || !comentario || !Number.isInteger(puntaje) || puntaje < 1 || puntaje > 5) {
+    if (!pelicula || !comentario || !Number.isInteger(puntaje) || puntaje < 1 || puntaje > 5) {
       return res.status(400).json({
         mensaje: "Indica película, comentario y un puntaje válido entre 1 y 5."
       });
     }
 
-        const yaExiste = await resenas.findOne({ usuarioId: req.usuario.id, pelicula });
+    const yaExiste = await resenas.findOne({ usuarioId: req.usuario.id, pelicula });
     if (yaExiste) {
       return res.status(409).json({
         mensaje: "¿La viste denuevo? Edita tu reseña para actualizarnos."
@@ -384,7 +515,7 @@ app.post("/api/resenas", verificarJWT, async (req, res) => {
       registro: { _id: resultado.insertedId, ...nuevoRegistro }
     });
   } catch (error) {
-        if (error.code === 11000) {
+    if (error.code === 11000) {
       return res.status(409).json({
         mensaje: "¿La viste denuevo? Edita tu reseña para actualizarnos."
       });
@@ -393,6 +524,7 @@ app.post("/api/resenas", verificarJWT, async (req, res) => {
     res.status(500).json({ mensaje: "No se pudo guardar la reseña." });
   }
 });
+
 app.put("/api/resenas/:id", verificarJWT, async (req, res) => {
   try {
     const { id } = req.params;
@@ -631,8 +763,6 @@ app.delete("/api/listas/:id", verificarJWT, async (req, res) => {
   }
 });
 
-
-
 // --- RUTA DE ESTADÍSTICAS (PROTEGIDA CON JWT) ---
 
 app.get("/api/estadisticas", verificarJWT, async (req, res) => {
@@ -692,7 +822,6 @@ app.get("/api/estadisticas", verificarJWT, async (req, res) => {
   }
 });
 
-
 async function iniciar() {
   await cliente.connect();
   const db = cliente.db(DB_NAME);
@@ -702,14 +831,14 @@ async function iniciar() {
 
   await usuarios.createIndex({ usuarioNormalizado: 1 }, { unique: true });
   await resenas.createIndex({ usuarioId: 1, creadoEn: -1 });
-    try {
+  try {
     await resenas.createIndex({ usuarioId: 1, pelicula: 1 }, { unique: true });
   } catch (error) {
     console.warn("No se pudo crear el índice único de reseñas (¿hay reseñas duplicadas?):", error.message);
   }
   await listas.createIndex({ usuarioId: 1, creadoEn: -1 });
 
-    app.listen(PORT, HOST, () => {
+  app.listen(PORT, HOST, () => {
     console.log(`Servidor y API JWT escuchando en http://${HOST}:${PORT}`);
   });
 }
