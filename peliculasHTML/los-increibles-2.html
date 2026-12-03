@@ -73,11 +73,19 @@
                         <span class="estrellas-comentario" x-text="'★'.repeat(c.puntaje) + '☆'.repeat(5 - c.puntaje)"></span>
                     </div>
                     <p x-text="c.comentario" style="white-space: pre-wrap;"></p>
-                    <p class="text-secondary" style="font-size: 0.85rem; margin: 4px 0 0;">
+                    <p style="font-size: 0.85rem; margin: 4px 0 0; color: rgba(255, 255, 255, 0.85);">
                         Publicado: <span x-text="formatearFecha(c.creadoEn)"></span>
                         <span x-show="c.editadoEn" style="display: none;"> · Editado: <span x-text="formatearFecha(c.editadoEn)"></span></span>
                     </p>
-                    <button type="button" @click="alternarLike(c)" :disabled="c.propia" :title="c.propia ? 'No puedes dar like a tu propia reseña' : 'Me gusta'" :style="`background: transparent; border: 1px solid #888; color: ${c.meGusta ? '#ef4444' : 'inherit'}; padding: 2px 10px; border-radius: 12px; cursor: ${c.propia ? 'default' : 'pointer'}; margin-top: 6px;`"><span x-text="c.meGusta ? '♥' : '♡'"></span> <span x-text="c.likes || 0"></span></button>
+                    <button
+                        type="button"
+                        @click="alternarLike(c)"
+                        :disabled="c.propia"
+                        :title="c.propia ? 'No puedes dar like a tu propia reseña' : 'Me gusta'"
+                        :style="`background: ${c.meGusta ? 'rgba(239, 68, 68, 0.25)' : 'rgba(255, 255, 255, 0.14)'}; border: 1px solid ${c.meGusta ? '#fca5a5' : 'rgba(255, 255, 255, 0.5)'}; color: ${c.meGusta ? '#fecaca' : '#ffffff'}; padding: 2px 10px; border-radius: 12px; cursor: ${c.propia ? 'default' : 'pointer'}; margin-top: 6px; font-weight: 600;`"
+                    >
+                        <span x-text="c.meGusta ? '♥' : '♡'"></span> <span x-text="c.likes || 0"></span>
+                    </button>
                     <div x-show="esPropietario(c)" style="display: none;">
                         <button type="button" @click="editarComentario(c)"
                             style="background: #1d4ed8; color: white; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; margin-top: 6px;">
